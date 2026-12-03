@@ -5,9 +5,10 @@ import { pathToFileURL } from 'node:url';
 import { config } from './config/runtime.js';
 import { requestUrl, isCanonicalHost } from './config/requestUrl.js';
 import { dispatch } from './app.js';
-import { pool, requestTransaction } from './models/database.js';
+import { pool, requestTransaction, closeMonitoringDatabase } from './models/database.js';
 import { migrate } from './models/migrate.js';
 import { initialize } from './services/initializeService.js';
+import { recordAdapterRejection } from './services/securityAdapterService.js';
 const dist=path.resolve('frontend/dist');
 const origin=new URL(config.origin);
 const mime:Record<string,string>={'.html':'text/html; charset=utf-8','.js':'application/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.woff2':'font/woff2'};
@@ -23,6 +24,8 @@ export function createAppServer() {
     if(origin.protocol==='https:')res.setHeader('Strict-Transport-Security','max-age=31536000');
     try {
       if(config.production && !isCanonicalHost(req.headers.host,config.origin)) {
+        const id=await recordAdapterRejection(new Request(config.origin+'/api/invalid'),req.socket.remoteAddress||'unknown','socket','ORIGIN_REJECTED','HOST_MISMATCH',403);
+        res.setHeader('X-Request-ID',id);
         res.writeHead(403,{'Content-Type':'application/json','Cache-Control':'no-store'});
         res.end('{"error":"Tên miền chưa được cấu hình cho ứng dụng."}');return;
       }
@@ -58,10 +61,10 @@ export function createAppServer() {
         requestHeaders.set('x-lumina-client-ip',ip);
         // Streaming input size cap includes chunked/multipart requests.
         let size=0;const chunks:Buffer[]=[];
-        for await(const chunk of req) {size+=chunk.length;if(size>3*1024*1024){res.writeHead(413,{'Content-Type':'application/json'});res.end('{"error":"Tệp quá lớn."}');return;}chunks.push(chunk);}
+        for await(const chunk of req) {size+=chunk.length;if(size>3*1024*1024){const id=await recordAdapterRejection(new Request(new URL(req.url||'/',config.origin),{method:req.method}),ip,'socket','REQUEST_TOO_LARGE','BODY_LIMIT',413);res.writeHead(413,{'Content-Type':'application/json','X-Request-ID':id,'Cache-Control':'no-store'});res.end('{"error":"Tệp quá lớn."}');return;}chunks.push(chunk);}
         const url=requestUrl(req.url || '/',req.headers.host,req.socket.remoteAddress,config);
         const request=new Request(url,{method:req.method,headers:requestHeaders,...(!['GET','HEAD'].includes(req.method || '')?{body:Buffer.concat(chunks)}:{})});
-        const response=await dispatch(request,ip);
+        const response=await dispatch(request,ip,'socket');
         res.statusCode=response.status;
         response.headers.forEach((value,key)=>res.setHeader(key,value));
         res.end(Buffer.from(await response.arrayBuffer()));return;
@@ -90,7 +93,7 @@ if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
     const server=createAppServer();
     server.listen(config.port,'0.0.0.0',()=>console.log('LUMINA ready at '+config.origin));
     for(const signal of ['SIGTERM','SIGINT'])process.on(signal,()=> {
-      server.close(async()=>{await pool.end();process.exit(0);});
+      server.close(async()=>{await closeMonitoringDatabase();await pool.end();process.exit(0);});
       setTimeout(()=>process.exit(1),10000).unref();
     });
   } catch(error:any){console.error('Startup failed:',error.message);await pool.end();process.exitCode=1;}

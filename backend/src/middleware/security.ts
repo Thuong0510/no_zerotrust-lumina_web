@@ -2,6 +2,7 @@ import {transaction} from '../models/database.js';
 import * as securityModel from '../models/securityModel.js';
 import { requiredApiPermission } from '../config/accessPolicy.js';
 import { sessionToken } from './sessionToken.js';
+import { observeSecurity, setSecurityActor } from './securityContext.js';
 export class AppError extends Error {
     constructor(public status: number, message: string, public code?: string) { super(message); }
 }
@@ -32,10 +33,20 @@ export async function verifyPassword(password: string, stored: string) {
 export async function throttle(key: string, max = 15) { return transaction(async()=> { const window = Math.floor(Date.now() / 900000); await securityModel.throttleQuery1(key, window); const row = await securityModel.throttleQuery2(key); if (row.count > max)
     throw new AppError(429, 'Quá nhiều yêu cầu. Vui lòng thử lại sau 15 phút.'); }); }
 export const ip = (req: Request) => req.headers.get('x-lumina-client-ip') || 'local';
-export async function audit(req: Request, user: number | null, action: string, resource: string) { await securityModel.auditQuery1(user, action, resource, ip(req)); }
+export async function audit(req: Request, user: number | null, action: string, resource: string) {
+    await securityModel.auditQuery1(user, action, resource, ip(req));
+    if (['CHANGE_ROLE','CHANGE_PERMISSION','DELETE_USERS'].includes(action)) observeSecurity({type:'PRIVILEGED_CHANGE',reason:action,action,result:'SUCCESS',committedOnly:true,metadata:{admin_only:true}});
+    if (action==='CHANGE_RECOVERY_EMAIL') observeSecurity({type:'RECOVERY_EMAIL_CHANGED',reason:'REAUTHENTICATED_CHANGE',result:'SUCCESS',committedOnly:true});
+    if (['CHANGE_PASSWORD','RESET_PASSWORD'].includes(action)) observeSecurity({type:'PASSWORD_CHANGED',reason:action,result:'SUCCESS',targetUserId:user||undefined,committedOnly:true});
+}
 export async function currentUser(req: Request) { const token = sessionToken(req); if (!token)
-    return null; const row = await securityModel.currentUserQuery1(await digest(token), Date.now()); if (!row)
-    return null; row.permissions = (await securityModel.currentUserQuery2(row.id)).map((p: any) => p.name); return row; }
+    {if(/(?:^|;\s*)lumina_session=/.test(req.headers.get('cookie')||''))observeSecurity({type:'SESSION_INVALID',reason:'SESSION_MALFORMED',result:'FAILURE'});return null;}
+    const hash=await digest(token), now=Date.now();
+    const row = await securityModel.currentUserQuery1(hash, now); if (!row) {
+      const session=await securityModel.sessionExpiry(hash);
+      observeSecurity({type:session&&session.expires_at<=now?'SESSION_EXPIRED':'SESSION_INVALID',reason:session&&session.expires_at<=now?'SESSION_EXPIRED':'SESSION_NOT_ACTIVE',result:'FAILURE'});
+      return null;
+    } row.permissions = (await securityModel.currentUserQuery2(row.id)).map((p: any) => p.name); setSecurityActor(row); return row; }
 export const adminPermissions = ['employee.view','employee.manage','user.manage','role.manage','report.view','activity.view','supplier.view','supplier.manage','category.manage','customer.manage','notification.manage'];
 export function authorize(user: any, permission: string) { if (!user)
     throw new AppError(401, 'Vui lòng đăng nhập.'); if (!['Admin','Employee','Guest'].includes(user.role) || (user.role !== 'Admin' && (adminPermissions.includes(permission) || (user.role === 'Guest' && !['product.view','notification.view'].includes(permission)) || !user.permissions.includes(permission))))
@@ -45,8 +56,8 @@ export function hasPermission(user: any, permission: string) {
     catch (error) { if (error instanceof AppError && [401,403].includes(error.status)) return false; throw error; }
 }
 export function csrf(req: Request, user: any) { const origin = req.headers.get('origin'); if (origin && origin !== new URL(req.url).origin)
-    throw new AppError(403, 'Yêu cầu không hợp lệ.'); if (user && req.headers.get('x-csrf-token') !== user.csrf)
-            throw new AppError(403, 'Phiên xác thực đã thay đổi. Vui lòng tải lại trang.', 'CSRF_INVALID'); }
+    {observeSecurity({type:'ORIGIN_REJECTED',reason:'ORIGIN_MISMATCH',result:'BLOCKED'});throw new AppError(403, 'Yêu cầu không hợp lệ.');} if (user && req.headers.get('x-csrf-token') !== user.csrf)
+    {observeSecurity({type:'CSRF_REJECTED',reason:'CSRF_INVALID',result:'BLOCKED'});throw new AppError(403, 'Phiên xác thực đã thay đổi. Vui lòng tải lại trang.', 'CSRF_INVALID');} }
 export async function startSession(req: Request, userId: number, remember: boolean) { const token = random(), csrfToken = random(), maxAge = remember ? 2592000 : 28800; await securityModel.startSessionQuery1(await digest(token), userId, csrfToken, Date.now() + maxAge * 1000); return { token, csrfToken, cookie: `lumina_session=${token}; Path=/; HttpOnly; SameSite=Lax; ${new URL(req.url).protocol === 'https:' ? 'Secure; ' : ''}${remember ? 'Max-Age=' + maxAge + '; ' : ''}` }; }
 export const safeUser = (u: any) => { if (!u)
     return null; const { token_hash, ...safe } = u; return safe; };

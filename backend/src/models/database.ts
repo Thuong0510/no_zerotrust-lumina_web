@@ -3,6 +3,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { readFileSync } from 'node:fs';
 import { config } from '../config/runtime.js';
 import { apiPath } from '../config/apiPath.js';
+import { observeSecurity } from '../middleware/securityContext.js';
 // Counts, monetary values and epoch milliseconds fit the application's limits.
 types.setTypeParser(20, Number);
 types.setTypeParser(1700, Number);
@@ -14,6 +15,14 @@ for(const key of ['sslmode','ssl','sslrootcert','sslcert','sslkey'])connectionUr
 export const pool = new Pool({connectionString:connectionUrl.href,ssl,max:Number(process.env.DATABASE_POOL_MAX || 2),connectionTimeoutMillis:10000,idleTimeoutMillis:10000,allowExitOnIdle:true});
 pool.on('error', error => console.error('PostgreSQL pool error', {code:(error as any).code}));
 const context = new AsyncLocalStorage<PoolClient>();
+const deadlineContext = new AsyncLocalStorage<number>();
+// A small, independently bounded pool prevents telemetry from occupying business clients.
+export const monitoringPool = new Pool({...pool.options,max:1,connectionTimeoutMillis:5000,idleTimeoutMillis:10000,query_timeout:5000,allowExitOnIdle:true});
+monitoringPool.on('error',()=>console.error('SECURITY_MONITORING_POOL_UNAVAILABLE'));
+export const closeMonitoringDatabase=()=>monitoringPool.end();
+export async function monitoringTransaction<T>(fn:()=>Promise<T>):Promise<T> {
+  return context.run(undefined,()=>deadlineContext.run(Date.now()+8000,()=>transaction(fn,false,monitoringPool)));
+}
 type Statement = {sql:string,args:any[]};
 const idTables = new Set(['activity_logs','categories','customers','employees','inventory','inventory_transactions','notifications','order_items','orders','product_variants','products','suppliers','users']);
 // Parameter conversion is quote-aware; data always remains bound parameters.
@@ -28,6 +37,8 @@ function postgresSql(sql:string) {
   return output;
 }
 async function execute(s:Statement, returning=false) {
+  const deadline=deadlineContext.getStore();
+  if(deadline!==undefined&&Date.now()>deadline)throw new Error('MONITORING_DEADLINE_EXCEEDED');
   let sql=postgresSql(s.sql);
   const table=sql.match(/^INSERT INTO\s+([a-z_]+)/i)?.[1];
   if(returning && table && idTables.has(table) && !/\bRETURNING\b/i.test(sql))sql+=' RETURNING id';
@@ -43,9 +54,9 @@ export const stmt=(sql:string,...args:any[]):Statement=>({sql,args});
 export const one=async(sql:string,...args:any[]) => (await execute(stmt(sql,...args))).results[0] || null;
 export const all=async(sql:string,...args:any[]) => (await execute(stmt(sql,...args))).results;
 export const run=(sql:string,...args:any[]) => execute(stmt(sql,...args),true);
-export async function transaction<T>(fn:()=>Promise<T>, lock=false):Promise<T> {
+export async function transaction<T>(fn:()=>Promise<T>, lock=false, sourcePool=pool):Promise<T> {
   if(context.getStore())return fn();
-  const client=await pool.connect();
+  const client=await sourcePool.connect();
   try {
     await client.query('BEGIN');
     await client.query(`SET LOCAL search_path TO "${config.schema}"`);
@@ -77,7 +88,7 @@ export async function requestTransaction(req:Request, fn:()=>Promise<Response>) 
   if(action) {
     const { throttle, ip, AppError } = await import('../middleware/security.js');
     try { await throttle((action === 'login' ? 'login-ip' : action) + ':' + ip(req), ['upload','profile'].includes(action) ? 30 : ['login','change-password'].includes(action) ? 15 : 8); }
-    catch(error) { if(error instanceof AppError) return new Response(JSON.stringify({error:error.message}),{status:error.status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}}); throw error; }
+    catch(error) { if(error instanceof AppError) {observeSecurity({type:'RATE_LIMITED',reason:'AUTH_RATE_LIMIT',result:'BLOCKED'});return new Response(JSON.stringify({error:error.message}),{status:error.status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});} throw error; }
   }
 
   try {

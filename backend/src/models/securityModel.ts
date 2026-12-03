@@ -6,4 +6,5 @@ export const auditQuery1 = (...args: any[]) => run('INSERT INTO activity_logs(us
 export const currentUserQuery1 = (...args: any[]) => one(`SELECT u.id,u.name,u.username,u.email,u.phone,u.employee_id,u.status,u.last_login,s.csrf,s.token_hash,r.name role,COALESCE(u.avatar,e.avatar) avatar,e.department,e.position FROM sessions s JOIN users u ON u.id=s.user_id JOIN user_roles ur ON ur.user_id=u.id JOIN roles r ON r.id=ur.role_id LEFT JOIN employees e ON e.id=u.employee_id WHERE s.token_hash=? AND s.expires_at>? AND u.status='Active' AND u.deleted_at IS NULL`, ...args);
 export const currentUserQuery2 = (...args: any[]) => all('SELECT p.name FROM permissions p JOIN role_permissions rp ON rp.permission_id=p.id JOIN user_roles ur ON ur.role_id=rp.role_id WHERE ur.user_id=?', ...args);
 export const startSessionQuery1 = (...args: any[]) => run('INSERT INTO sessions(token_hash,user_id,csrf,expires_at) VALUES(?,?,?,?)', ...args);
+export const sessionExpiry = (hash:string) => one('SELECT expires_at FROM sessions WHERE token_hash=?',hash);
 

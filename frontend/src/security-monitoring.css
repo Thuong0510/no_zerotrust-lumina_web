@@ -1,0 +1,16 @@
+.security-monitoring{font-size:1rem;line-height:1.6;color:var(--ink)}
+.security-monitoring>section,.security-monitoring>.security-charts{margin-bottom:1.5rem}
+.security-monitoring h3{font-size:1rem}.security-monitoring p{font-size:.875rem;color:#5c6656}.security-monitoring label,.security-monitoring .btn,.security-monitoring th,.security-monitoring td,.security-monitoring td strong{font-size:.875rem}
+.security-monitoring .page-title p{font-size:.875rem}.security-monitoring .metric>div{font-size:.875rem}.security-monitoring .metric>small{font-size:.75rem}
+.security-scope{display:flex;align-items:flex-start;gap:.75rem;border:1px solid #dbe4d1;background:#eef3e8;border-radius:10px;padding:1rem}.security-scope svg{flex-shrink:0;margin-top:.25rem}
+.security-filters{display:flex;flex-wrap:wrap;align-items:flex-end;gap:1rem;padding:1rem}.security-filters label{flex:1;min-width:150px;margin:0}.security-filters input,.security-filters select{font-size:.875rem}.security-filters p{width:100%;font-size:.75rem}
+.security-monitoring .security-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.security-alert-banner{display:flex;align-items:center;gap:1rem;padding:1rem;border:1px solid #d8b6a1;border-radius:8px;background:#fff4eb;margin-bottom:1rem}.security-alert-banner button{margin-left:auto}
+.security-charts{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:1.25rem}.security-charts>section{min-width:0}.security-monitoring .recharts-text{font-size:.75rem}.security-monitoring .recharts-tooltip-wrapper{font-size:.875rem}
+.security-updated,.security-volume{font-size:.75rem!important;margin:.5rem 0 1rem}.security-resource{padding:0 1rem}.security-empty{padding:1rem;text-align:center}
+.security-severity{display:inline-block;padding:.2rem .5rem;border-radius:5px;font-size:.75rem;font-weight:700;white-space:nowrap}.security-severity.low{background:#e9eee5;color:#3e5632}.security-severity.medium{background:#fff0cc;color:#775300}.security-severity.high{background:#ffe5d8;color:#943f15}.security-severity.critical{background:#f6dce3;color:#8b183d}
+.security-pager{display:flex;justify-content:flex-end;align-items:center;gap:1rem;padding:1rem;border-top:1px solid var(--line);font-size:.75rem}.security-status-filter{margin:0;min-width:170px}
+.security-rules{padding:1rem}.security-rules summary{cursor:pointer;font-weight:600}.security-rules article{padding:1rem 0;border-bottom:1px solid var(--line)}.security-rules small{font-size:.75rem}
+.security-detail{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:1rem 0}.security-detail div{min-width:0}.security-detail dt{font-size:.75rem;color:#5c6656}.security-detail dd{margin:0;font-size:.875rem;overflow-wrap:anywhere;white-space:pre-wrap}
+.security-update{display:flex;align-items:flex-end;gap:.75rem;flex-wrap:wrap;margin:1.25rem 0}.security-update label{margin:0;flex:1;min-width:180px}.security-explanation{margin-top:1rem}.security-denied{padding:2rem}
+@media(max-width:1000px){.security-charts{grid-template-columns:1fr}.security-monitoring .security-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.security-detail{grid-template-columns:1fr}.security-alert-banner{flex-wrap:wrap}.security-alert-banner button{margin-left:0}.security-pager{gap:.5rem;justify-content:space-between}.security-pager span{display:none}}

@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process';
 import assert from 'node:assert/strict';
 const mode=process.argv[2];
 if(!mode) {
-  for(const test of ['integration','checkout','accounts','security','owasp','owasp-registration','production','role']) {
+  for(const test of ['integration','checkout','accounts','security','owasp','owasp-registration','production','role','monitoring']) {
     const code=await new Promise<number>(resolve=>{const child=spawn(process.execPath,['--import','tsx','tests/embedded.ts',test],{stdio:'inherit',env:process.env});child.on('exit',code=>resolve(code || 0));child.on('error',()=>resolve(1));});
     if(code){process.exitCode=code;break;}
   }
@@ -25,11 +25,13 @@ if(!mode) {
     else if(mode==='security') await import('./security');
     else if(mode==='owasp') await import('./owasp-verification');
     else if(mode==='owasp-registration') await import('./owasp-registration');
+    else if(mode==='monitoring') await import('./security-monitoring');
     else if(mode==='production') {
       process.env.NODE_ENV='production';process.env.DATABASE_SSL='true';process.env.APP_ORIGIN='https://lumina.test';process.env.SUPABASE_URL='https://example.supabase.co';process.env.SUPABASE_STORAGE_KEY='unused-test';
-      const {pool}=await import('../backend/src/models/database');
+      const {pool,monitoringPool}=await import('../backend/src/models/database');
       // PGlite's local TCP transport does not implement TLS; live TLS is a separate deployment check.
       pool.options.ssl=false;
+      monitoringPool.options.ssl=false;
       await import('./production');
     } else if(mode==='role') {
       process.env.INIT_ADMIN_PASSWORD='Admin-Test!'+Date.now();process.env.INIT_ADMIN_EMAIL='owner@lumina.test';process.env.INIT_RUNTIME_PASSWORD='Runtime-Test!'+Date.now();
@@ -45,5 +47,8 @@ if(!mode) {
       assert.equal((await db.query("SELECT rolsuper OR rolbypassrls AS elevated FROM pg_roles WHERE rolname='lumina_app'")).rows[0].elevated,false);
       console.log(JSON.stringify({passed:7,assertions:'Runtime role read/write, no DROP, no audit/migration DELETE, RLS enabled, no superuser/bypass'}));
     } else throw new Error('Unknown test mode');
-  } finally {await socket.stop();await new Promise(r=>setTimeout(r,200));await db.close();}
+  } finally {
+    try {const {closeMonitoringDatabase}=await import('../backend/src/models/database');await closeMonitoringDatabase();}
+    finally {await socket.stop();await new Promise(r=>setTimeout(r,200));await db.close();}
+  }
 }

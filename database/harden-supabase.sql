@@ -23,3 +23,7 @@ END $$;
 -- END $$;
 -- Use lumina_app.<project-ref> in Transaction Pooler DATABASE_URL on Vercel.
 -- Keep migrations/admin initialization on the postgres connection, locally only.
+-- IMPORTANT: after migration 005 use backend/scripts/runtime-role.ts (db:role).
+-- Its explicit revokes preserve append-only security_events/security_alert_history,
+-- prevent runtime DELETE, and limit security_alerts UPDATE to lifecycle/correlation columns.
+-- The broad grants in this file's commented example alone are insufficient for monitoring.

@@ -1,0 +1,118 @@
+{
+  "suite": "Security monitoring UI",
+  "timestamp": "2026-11-30T08:26:13.859Z",
+  "environment": "jsdom + controlled API/timers; synthetic fixtures; no browser/cloud",
+  "completed": true,
+  "checks": [
+    {
+      "id": "TC-MON-06-UI",
+      "expected": true,
+      "actual": true,
+      "status": "PASS"
+    },
+    {
+      "id": "TC-MON-10-UI",
+      "expected": {
+        "events": "12",
+        "alerts": "1"
+      },
+      "actual": {
+        "events": "12",
+        "alerts": "1"
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "SAFE-INITIAL-POLLING",
+      "expected": true,
+      "actual": true,
+      "status": "PASS"
+    },
+    {
+      "id": "SERVER-SIDE-FILTERS",
+      "expected": true,
+      "actual": true,
+      "status": "PASS"
+    },
+    {
+      "id": "SERVER-SIDE-PAGINATION",
+      "expected": true,
+      "actual": true,
+      "status": "PASS"
+    },
+    {
+      "id": "ALERT-EVIDENCE",
+      "expected": true,
+      "actual": true,
+      "status": "PASS"
+    },
+    {
+      "id": "TC-MON-08-UI",
+      "expected": {
+        "status": "ACKNOWLEDGED",
+        "historyReloaded": true,
+        "reason": "INVESTIGATING"
+      },
+      "actual": {
+        "status": "ACKNOWLEDGED",
+        "historyReloaded": true,
+        "reason": "INVESTIGATING"
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "POLLING-ERROR-KEEPS-DATA",
+      "expected": true,
+      "actual": true,
+      "status": "PASS"
+    },
+    {
+      "id": "POLLING-BACKOFF",
+      "expected": true,
+      "actual": true,
+      "status": "PASS"
+    },
+    {
+      "id": "HIDDEN-TAB-PAUSES",
+      "expected": {
+        "requests": 23,
+        "pollTimers": 0
+      },
+      "actual": {
+        "requests": 23,
+        "pollTimers": 0
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "UNMOUNT-ABORTS",
+      "expected": true,
+      "actual": true,
+      "status": "PASS"
+    },
+    {
+      "id": "TC-MON-07-UI",
+      "expected": {
+        "denied": true,
+        "requests": 27
+      },
+      "actual": {
+        "denied": true,
+        "requests": 27
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "ADMIN-NAVIGATION-WIRED",
+      "expected": true,
+      "actual": true,
+      "status": "PASS"
+    },
+    {
+      "id": "NO-SPURIOUS-SESSION-EXPIRY",
+      "expected": false,
+      "actual": false,
+      "status": "PASS"
+    }
+  ]
+}

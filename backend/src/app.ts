@@ -1,8 +1,11 @@
 import { handle } from './routes/apiRoutes.js';
 import { requestTransaction } from './models/database.js';
 import { config } from './config/runtime.js';
-import { randomUUID } from 'node:crypto';
 import { apiPath } from './config/apiPath.js';
+import { newSecurityContext, securityContext, observeSecurity, inspectSecurityInput } from './middleware/securityContext.js';
+import { flushSecurityEvents } from './services/securityEventService.js';
+import type { IpSource } from '../../shared/securityMonitoring.js';
+let rejectionMinute=0,rejectionCount=0;
 
 // Injectable dispatch dependencies support isolated application tests.
 export function createDispatcher(dependencies: {
@@ -11,13 +14,17 @@ export function createDispatcher(dependencies: {
 } = {}) {
   const transact = dependencies.transaction ?? requestTransaction;
   const handler = dependencies.handler ?? handle;
-  return async function dispatch(request: Request, trustedIp: string) {
-    const id = randomUUID();
+  return async function dispatch(request: Request, trustedIp: string, ipSource: IpSource = 'unknown') {
+    const context = newSecurityContext(request,trustedIp,ipSource);
+    return securityContext.run(context, async () => {
+    const id = context.requestId;
     const url = new URL(request.url);
     const headers = new Headers(request.headers);
     headers.delete('x-lumina-client-ip');
     headers.set('x-lumina-client-ip', trustedIp);
-    const finish = (response: Response) => {
+    const finish = async (response: Response) => {
+      // requestTransaction has released its client and completed commit/rollback here.
+      await flushSecurityEvents(context,response.status);
       for (const [key,value] of Object.entries({
         'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff',
         'X-Frame-Options':'DENY', 'Referrer-Policy':'no-referrer',
@@ -28,31 +35,36 @@ export function createDispatcher(dependencies: {
       if (config.production) response.headers.set('Strict-Transport-Security','max-age=31536000');
       if (response.status>=400) {
         const route=apiPath(url.pathname);
-        console.warn('API rejected',{requestId:id,method:request.method,status:response.status,resource:route?.[0] || 'invalid-route',...(route?.[0]==='auth'?{action:route[1]}:{})});
+        const minute=Math.floor(Date.now()/60000);
+        if(minute!==rejectionMinute){rejectionMinute=minute;rejectionCount=0;}
+        if(++rejectionCount<=30)console.warn('API rejected',{requestId:id,method:context.method,status:response.status,resource:route?.[0] || 'invalid-route',...(route?.[0]==='auth'?{action:route[1]}:{})});
+        else if(rejectionCount===31)console.warn('API_REJECTION_CONSOLE_THROTTLED',{reason:'PER_PROCESS_MINUTE_BUDGET'});
       }
       return response;
     };
     const reply = (status:number, error:string, code?:string) => finish(new Response(JSON.stringify({error,code,requestId:id}), {status,headers:{'Content-Type':'application/json'}}));
-    if (config.production && url.origin !== new URL(config.origin).origin) return reply(403,'Tên miền chưa được cấu hình cho ứng dụng.');
-    if (headers.get('sec-fetch-site') === 'cross-site') return reply(403,'Yêu cầu không hợp lệ.');
-    if (!['GET','HEAD','POST','PUT','DELETE'].includes(request.method)) return reply(405,'Phương thức không được hỗ trợ.');
+    if (config.production && url.origin !== new URL(config.origin).origin) {observeSecurity({type:'ORIGIN_REJECTED',reason:'HOST_MISMATCH',result:'BLOCKED'});return reply(403,'Tên miền chưa được cấu hình cho ứng dụng.');}
+    if (headers.get('sec-fetch-site') === 'cross-site') {observeSecurity({type:'ORIGIN_REJECTED',reason:'CROSS_SITE',result:'BLOCKED'});return reply(403,'Yêu cầu không hợp lệ.');}
+    if (!['GET','HEAD','POST','PUT','DELETE'].includes(request.method)) {observeSecurity({type:'METHOD_REJECTED',reason:'METHOD_NOT_ALLOWED',result:'BLOCKED'});return reply(405,'Phương thức không được hỗ trợ.');}
 
     try {
       let body: Uint8Array | undefined;
       if (!['GET','HEAD'].includes(request.method)) {
         const chunks:Uint8Array[]=[]; let size=0;
         const reader=request.body?.getReader();
-        if(reader) { try { for(;;) {const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>3*1024*1024){await reader.cancel();return reply(413,'Tệp quá lớn.');}chunks.push(value);} } finally {reader.releaseLock();} }
+        if(reader) { try { for(;;) {const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>3*1024*1024){await reader.cancel();observeSecurity({type:'REQUEST_TOO_LARGE',reason:'BODY_LIMIT',result:'BLOCKED'});return reply(413,'Tệp quá lớn.');}chunks.push(value);} } finally {reader.releaseLock();} }
         body=Buffer.concat(chunks);
-        if(body.length && !/^(application\/json|multipart\/form-data)(;|$)/i.test(headers.get('content-type') || ''))return reply(415,'Content-Type không hợp lệ.');
+        if(body.length && !/^(application\/json|multipart\/form-data)(;|$)/i.test(headers.get('content-type') || '')){observeSecurity({type:'CONTENT_TYPE_REJECTED',reason:'CONTENT_TYPE_NOT_ALLOWED',result:'BLOCKED'});return reply(415,'Content-Type không hợp lệ.');}
       }
       const req=new Request(url,{method:request.method,headers,...(body?{body:body as BodyInit}:{})});
+      inspectSecurityInput(req,body);
       const result=await transact(req,()=>handler(req));
       return finish(result);
     } catch(error:any) {
       console.error('API failed',{requestId:id,name:error?.name,code:error?.code});
       return reply(503,'Dịch vụ tạm thời không sẵn sàng. Vui lòng thử lại.');
     }
+    });
   };
 }
 

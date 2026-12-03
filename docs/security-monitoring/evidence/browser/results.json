@@ -1,0 +1,51 @@
+{
+  "timestamp": "2026-11-30T08:25:17.104Z",
+  "environment": "Headless Edge; built app; synthetic API fixtures only; no backend/cloud/.env/real user data",
+  "completed": true,
+  "results": [
+    {
+      "id": "BROWSER-DESKTOP",
+      "expected": {
+        "metrics": 6,
+        "noHorizontalOverflow": true
+      },
+      "actual": {
+        "width": 1440,
+        "bodyWidth": 1425,
+        "rootWidth": 1425,
+        "metrics": 6,
+        "title": "Security Monitoring"
+      },
+      "status": "PASS",
+      "screenshot": "desktop.png"
+    },
+    {
+      "id": "BROWSER-MOBILE",
+      "expected": {
+        "metrics": 6,
+        "noHorizontalOverflow": true
+      },
+      "actual": {
+        "width": 390,
+        "bodyWidth": 390,
+        "rootWidth": 390,
+        "metrics": 6,
+        "title": "Security Monitoring"
+      },
+      "status": "PASS",
+      "screenshot": "mobile.png"
+    },
+    {
+      "id": "BROWSER-EMPLOYEE",
+      "expected": {
+        "denied": true,
+        "menuHidden": true
+      },
+      "actual": {
+        "denied": true,
+        "menuHidden": true
+      },
+      "status": "PASS"
+    }
+  ]
+}

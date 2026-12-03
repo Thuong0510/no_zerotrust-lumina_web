@@ -1,0 +1,147 @@
+{
+  "suite": "Security monitoring unit",
+  "environment": "Pure functions; no .env, database or network",
+  "timestamp": "2026-11-30T08:26:10.136Z",
+  "checks": [
+    {
+      "name": "Metadata allowlist excludes sensitive/nested/arbitrary values",
+      "expected": {
+        "permission": "role.manage",
+        "admin_only": true
+      },
+      "actual": {
+        "permission": "role.manage",
+        "admin_only": true
+      },
+      "status": "PASS"
+    },
+    {
+      "name": "Parameterized endpoint",
+      "expected": "/api/users/:id",
+      "actual": "/api/users/:id",
+      "status": "PASS"
+    },
+    {
+      "name": "Unknown path is never retained",
+      "expected": "/api/:invalid",
+      "actual": "/api/:invalid",
+      "status": "PASS"
+    },
+    {
+      "name": "Unknown IP is never used as a shared identity",
+      "expected": null,
+      "actual": null,
+      "status": "PASS"
+    },
+    {
+      "name": "Untrusted dispatcher IP is not restored",
+      "expected": null,
+      "actual": null,
+      "status": "PASS"
+    },
+    {
+      "name": "Mapped IPv4 is normalized",
+      "expected": "127.0.0.1",
+      "actual": "127.0.0.1",
+      "status": "PASS"
+    },
+    {
+      "name": "Window lower boundary",
+      "expected": "2026-11-30T00:00:00.000Z",
+      "actual": "2026-11-30T00:00:00.000Z",
+      "status": "PASS"
+    },
+    {
+      "name": "Window upper boundary",
+      "expected": "2026-11-30T00:05:00.000Z",
+      "actual": "2026-11-30T00:05:00.000Z",
+      "status": "PASS"
+    },
+    {
+      "name": "No identifier retained without HMAC key",
+      "status": "PASS"
+    },
+    {
+      "name": "HMAC correlation normalized",
+      "expected": true,
+      "actual": true,
+      "status": "PASS"
+    },
+    {
+      "name": "One semantic signal per request",
+      "expected": 1,
+      "actual": 1,
+      "status": "PASS"
+    },
+    {
+      "name": "SQL signal is not CRITICAL",
+      "expected": [
+        "exploit_signals"
+      ],
+      "actual": [
+        "exploit_signals"
+      ],
+      "status": "PASS"
+    },
+    {
+      "name": "Single signature is MEDIUM event",
+      "expected": "MEDIUM",
+      "actual": "MEDIUM",
+      "status": "PASS"
+    },
+    {
+      "name": "Raw query is absent",
+      "expected": false,
+      "actual": false,
+      "status": "PASS"
+    },
+    {
+      "name": "Ordinary log over subject budget suppressed",
+      "expected": false,
+      "actual": false,
+      "status": "PASS"
+    },
+    {
+      "name": "Essential audit remains recorded",
+      "expected": true,
+      "actual": true,
+      "status": "PASS"
+    },
+    {
+      "name": "HTTP success alone does not prove privilege bypass",
+      "expected": false,
+      "actual": false,
+      "status": "PASS"
+    },
+    {
+      "name": "Independent committed privilege evidence activates invariant",
+      "expected": true,
+      "actual": true,
+      "status": "PASS"
+    },
+    {
+      "name": "Authentication fields excluded from scanner",
+      "expected": 0,
+      "actual": 0,
+      "status": "PASS"
+    },
+    {
+      "name": "Normal polling interval",
+      "expected": 30000,
+      "actual": 30000,
+      "status": "PASS"
+    },
+    {
+      "name": "Failure uses backoff",
+      "expected": 120000,
+      "actual": 120000,
+      "status": "PASS"
+    },
+    {
+      "name": "Retry-After respected",
+      "expected": 900000,
+      "actual": 900000,
+      "status": "PASS"
+    }
+  ]
+}

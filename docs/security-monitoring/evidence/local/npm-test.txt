@@ -1,0 +1,961 @@
+
+> lumina-mvc-vercel@1.0.0 test
+> npm run test:embedded && npm run test:shopping && npm run test:storefront && npm run test:navigation && npm run test:request-url && npm run test:accounts-ui && npm run test:api-routing && npm run test:seed:fashion && npm run test:monitoring:unit && npm run test:monitoring:ui
+
+
+> lumina-mvc-vercel@1.0.0 test:embedded
+> npm run build && node --import tsx tests/embedded.ts
+
+
+> lumina-mvc-vercel@1.0.0 build
+> npm run typecheck && vite build --config frontend/vite.config.ts
+
+
+> lumina-mvc-vercel@1.0.0 typecheck
+> tsc --noEmit
+
+[36mvite v8.3.4 [32mbuilding client environment for production...[36m[39m
+transforming...
+✓ 2497 modules transformed.
+rendering chunks...
+computing gzip size...
+frontend/dist/index.html                   0.50 kB │ gzip:   0.36 kB
+frontend/dist/assets/index-0uFRwseI.css   52.00 kB │ gzip:  11.59 kB
+frontend/dist/assets/index-UMR36PKl.js   774.74 kB │ gzip: 225.36 kB
+
+[33m[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+[32m✓ built in 1.13s[39m
+Applied migration 001_initial.sql
+Applied migration 002_customer_checkout.sql
+Applied migration 003_media_ownership.sql
+Applied migration 004_user_soft_delete.sql
+Applied migration 005_security_monitoring.sql
+Test SQL error: new row for relation "inventory" violates check constraint "nonnegative_stock" SQL: UPDATE inventory SET quantity=quantity+$1,updated_at=CURRENT_TIMESTAMP WHERE variant_id=$2
+Test SQL error: update or delete on table "product_variants" violates foreign key constraint "inventory_transactions_fk_1" on table "inventory_transactions" SQL: DELETE FROM products WHERE id=$1
+Test SQL error: new row for relation "inventory" violates check constraint "nonnegative_stock" SQL: UPDATE inventory SET quantity=quantity+$1,updated_at=CURRENT_TIMESTAMP WHERE variant_id=$2
+API rejected {
+  requestId: 'd68814c6-1a03-4002-82a9-3ee0b04e9e0f',
+  method: 'POST',
+  status: 403,
+  resource: 'auth',
+  action: 'login'
+}
+API rejected {
+  requestId: '63e18ba1-80ba-46ac-b2ab-08961e5ffa16',
+  method: 'POST',
+  status: 403,
+  resource: 'auth',
+  action: 'login'
+}
+API rejected {
+  requestId: '76e063bd-afc1-45e4-89f4-a96b541dd6ba',
+  method: 'POST',
+  status: 403,
+  resource: 'auth',
+  action: 'login'
+}
+API rejected {
+  requestId: '36c42fb9-e758-4af0-b397-6d22b3d724b2',
+  method: 'POST',
+  status: 403,
+  resource: 'auth',
+  action: 'login'
+}
+API rejected {
+  requestId: '1cd7583f-7298-4af8-9485-b663161ad24a',
+  method: 'PUT',
+  status: 403,
+  resource: 'profile'
+}
+API rejected {
+  requestId: 'd409c0c6-aed2-41b9-a3c6-9b67915c6f59',
+  method: 'POST',
+  status: 400,
+  resource: 'auth',
+  action: 'login'
+}
+API rejected {
+  requestId: '826a79b7-451c-4bba-98e7-9864a10a9e3c',
+  method: 'GET',
+  status: 403,
+  resource: 'bootstrap'
+}
+API rejected {
+  requestId: '4ef5e619-2a8a-4ed9-8717-8d95e1c791a1',
+  method: 'PATCH',
+  status: 405,
+  resource: 'bootstrap'
+}
+API rejected {
+  requestId: '0419f8c1-49e0-42fa-965e-083b23a36d32',
+  method: 'POST',
+  status: 415,
+  resource: 'auth',
+  action: 'login'
+}
+API rejected {
+  requestId: '4c2cb2d8-ac69-47c8-8d25-7a9738e4ff50',
+  method: 'POST',
+  status: 413,
+  resource: 'auth',
+  action: 'login'
+}
+API rejected {
+  requestId: '0dea84dd-a3f9-49a8-9e6f-20390886298e',
+  method: 'POST',
+  status: 422,
+  resource: 'upload'
+}
+{"passed":183,"database":"PostgreSQL","assertions":"Auth, RBAC, CSRF, CRUD, variants, inventory rollback/concurrency, orders, reports, seed idempotency, password reset, uploads, account lockouts and real HTTP"}
+Applied migration 002_customer_checkout.sql
+Applied migration 003_media_ownership.sql
+Applied migration 004_user_soft_delete.sql
+Applied migration 005_security_monitoring.sql
+API rejected {
+  requestId: 'ef79e63e-e17b-41b2-9009-9e4caebea721',
+  method: 'POST',
+  status: 405,
+  resource: 'store'
+}
+API rejected {
+  requestId: '3d116151-8606-4745-b92e-eced80399192',
+  method: 'GET',
+  status: 400,
+  resource: 'store'
+}
+API rejected {
+  requestId: 'b85e88fd-1789-4b3a-9d1d-351cc30fec26',
+  method: 'GET',
+  status: 400,
+  resource: 'store'
+}
+API rejected {
+  requestId: '7249097a-4ab6-4daf-b5f2-e48a02ada76b',
+  method: 'GET',
+  status: 404,
+  resource: 'invalid-route'
+}
+API rejected {
+  requestId: '23dc7f7d-9549-4501-ab50-cc0c22a46721',
+  method: 'GET',
+  status: 401,
+  resource: 'products'
+}
+API rejected {
+  requestId: '89df54ce-686e-432d-ad55-35f8d6d3b3c8',
+  method: 'GET',
+  status: 401,
+  resource: 'users'
+}
+API rejected {
+  requestId: '98d60b32-ec80-4b25-bad9-81b83c80667b',
+  method: 'GET',
+  status: 401,
+  resource: 'orders'
+}
+API rejected {
+  requestId: 'b61be334-4c9e-42be-9dbe-53efcf8e6110',
+  method: 'GET',
+  status: 401,
+  resource: 'inventory'
+}
+API rejected {
+  requestId: '2a595da9-a769-4533-8736-ad4ba98c0b38',
+  method: 'GET',
+  status: 401,
+  resource: 'customers'
+}
+API rejected {
+  requestId: '522f9d49-eb0a-40c0-9571-83b254264afe',
+  method: 'GET',
+  status: 401,
+  resource: 'checkout'
+}
+API rejected {
+  requestId: '38803fba-3ac9-4b9d-b152-8d37e375b029',
+  method: 'POST',
+  status: 401,
+  resource: 'checkout'
+}
+API rejected {
+  requestId: '32d8b3b2-2bb1-4703-af37-70c1c890d361',
+  method: 'GET',
+  status: 404,
+  resource: 'store'
+}
+API rejected {
+  requestId: 'b9b8aef3-b4cd-45a8-8f87-2875d08e668a',
+  method: 'GET',
+  status: 404,
+  resource: 'store'
+}
+API rejected {
+  requestId: '17b3075a-13ca-44a7-9535-7dd362479815',
+  method: 'GET',
+  status: 401,
+  resource: 'media'
+}
+API rejected {
+  requestId: 'f426dd32-3c03-4178-9340-e544ad121e84',
+  method: 'GET',
+  status: 404,
+  resource: 'store'
+}
+API rejected {
+  requestId: '820c0a0e-4e98-428c-876e-fd577ad3339a',
+  method: 'GET',
+  status: 401,
+  resource: 'my-orders'
+}
+API rejected {
+  requestId: '2ff70114-aac5-4b08-936c-dd5559d7f42c',
+  method: 'POST',
+  status: 403,
+  resource: 'checkout'
+}
+API rejected {
+  requestId: '31e2c56a-71e6-40e6-84f1-8ed298271cb7',
+  method: 'POST',
+  status: 409,
+  resource: 'checkout'
+}
+API rejected {
+  requestId: 'c743a36e-eac3-46e7-8012-3091a99c3c70',
+  method: 'POST',
+  status: 422,
+  resource: 'checkout'
+}
+API rejected {
+  requestId: 'e4e01be7-40bc-4b0a-ab58-d777f881c235',
+  method: 'POST',
+  status: 422,
+  resource: 'checkout'
+}
+API rejected {
+  requestId: '578a6efb-e6e0-476e-8f79-8e6fa3ec18e1',
+  method: 'POST',
+  status: 422,
+  resource: 'checkout'
+}
+API rejected {
+  requestId: 'b98eeefc-81c9-413c-9f15-d25166504138',
+  method: 'POST',
+  status: 422,
+  resource: 'checkout'
+}
+API rejected {
+  requestId: '10f48383-3930-4f17-8dd3-99b3f6bf40bc',
+  method: 'POST',
+  status: 409,
+  resource: 'checkout'
+}
+API rejected {
+  requestId: '1ab12866-88f3-41fa-9c26-ff2c7a7c8431',
+  method: 'GET',
+  status: 404,
+  resource: 'my-orders'
+}
+API rejected {
+  requestId: 'f8d697d4-b434-4edd-98a0-ad8dfa31fca3',
+  method: 'POST',
+  status: 404,
+  resource: 'my-orders'
+}
+API rejected {
+  requestId: '8d7396f4-afe2-44c8-beac-0473c2bae35e',
+  method: 'GET',
+  status: 400,
+  resource: 'my-orders'
+}
+API rejected {
+  requestId: '46a92726-96b5-4441-bc55-abf4129c2c11',
+  method: 'GET',
+  status: 403,
+  resource: 'orders'
+}
+API rejected {
+  requestId: 'd8a7c078-29c0-443b-8242-d09b699e54ec',
+  method: 'GET',
+  status: 403,
+  resource: 'customers'
+}
+API rejected {
+  requestId: '88c7c130-2e07-4cc3-ba1e-894e160ab951',
+  method: 'POST',
+  status: 404,
+  resource: 'notifications'
+}
+API rejected {
+  requestId: '167834b1-512e-430d-86df-81d0c62c4590',
+  method: 'POST',
+  status: 409,
+  resource: 'checkout'
+}
+API_REJECTION_CONSOLE_THROTTLED { reason: 'PER_PROCESS_MINUTE_BUDGET' }
+{"passed":74,"assertions":"COD, shipping/free threshold, quote price changes, snapshots, account isolation, private notifications, retry/concurrency, cancellation and stock rollback"}
+Applied migration 001_initial.sql
+Applied migration 002_customer_checkout.sql
+Applied migration 003_media_ownership.sql
+Applied migration 004_user_soft_delete.sql
+Applied migration 005_security_monitoring.sql
+API rejected {
+  requestId: '08180931-b34a-41d7-a1fe-315e18b139f3',
+  method: 'DELETE',
+  status: 403,
+  resource: 'users'
+}
+API rejected {
+  requestId: '7c966992-6776-48bd-842e-cc89375133b5',
+  method: 'DELETE',
+  status: 400,
+  resource: 'users'
+}
+API rejected {
+  requestId: 'efeff09d-e323-4c11-ae2f-771292e94092',
+  method: 'DELETE',
+  status: 403,
+  resource: 'users'
+}
+API rejected {
+  requestId: '135bb6de-dd3b-40e0-af75-3025c70fcf80',
+  method: 'PUT',
+  status: 400,
+  resource: 'users'
+}
+API rejected {
+  requestId: '9ff18237-8181-4544-8f10-c04c2d5f27c9',
+  method: 'POST',
+  status: 403,
+  resource: 'auth',
+  action: 'login'
+}
+API rejected {
+  requestId: '66bdc4d3-92a1-4100-9ae9-f7e1307e3a1b',
+  method: 'POST',
+  status: 403,
+  resource: 'auth',
+  action: 'login'
+}
+API rejected {
+  requestId: '3e9afcf7-1fb4-479d-b62c-a50c843ba0ff',
+  method: 'POST',
+  status: 403,
+  resource: 'auth',
+  action: 'login'
+}
+API rejected {
+  requestId: 'b4308182-a820-421a-af7c-347a957415df',
+  method: 'GET',
+  status: 401,
+  resource: 'profile'
+}
+API rejected {
+  requestId: '749b652f-617b-470f-916e-84d62d0229a7',
+  method: 'GET',
+  status: 401,
+  resource: 'profile'
+}
+API rejected {
+  requestId: 'c66b87a0-320a-4ddd-8b11-3b2313c1181f',
+  method: 'GET',
+  status: 404,
+  resource: 'users'
+}
+API rejected {
+  requestId: 'da5b7885-5cf2-40db-99a0-ed290a0984e7',
+  method: 'PUT',
+  status: 404,
+  resource: 'users'
+}
+API rejected {
+  requestId: '24ffd9ca-e6fc-40ec-b9d2-f27e31c682dc',
+  method: 'DELETE',
+  status: 404,
+  resource: 'users'
+}
+API rejected {
+  requestId: '9bf39eac-7157-467c-99d3-602dd7b2f166',
+  method: 'POST',
+  status: 401,
+  resource: 'auth',
+  action: 'login'
+}
+API rejected {
+  requestId: '45dfc536-baa0-4ec8-af15-2502f4f50079',
+  method: 'POST',
+  status: 400,
+  resource: 'auth',
+  action: 'reset'
+}
+API rejected {
+  requestId: '7976b2ae-5f1e-4fb4-8b94-6e3a5efa5669',
+  method: 'POST',
+  status: 403,
+  resource: 'auth',
+  action: 'login'
+}
+API rejected {
+  requestId: '10a7f194-0401-419b-8f50-916e1f0d10c1',
+  method: 'POST',
+  status: 401,
+  resource: 'auth',
+  action: 'login'
+}
+API rejected {
+  requestId: '7dffe044-ba6a-414c-81d2-d53c3b097b0c',
+  method: 'GET',
+  status: 404,
+  resource: 'my-orders'
+}
+API rejected {
+  requestId: '4173f6a3-72c4-40c7-b4b1-d8b49dd2ca55',
+  method: 'POST',
+  status: 404,
+  resource: 'notifications'
+}
+API rejected {
+  requestId: '471681ff-c37c-4039-a6bb-55b304359d3e',
+  method: 'POST',
+  status: 400,
+  resource: 'auth',
+  action: 'reset'
+}
+Test SQL error: duplicate key value violates unique constraint "users_username_lower_unique" SQL: INSERT INTO users(name,username,email,password_hash) VALUES($1,$2,$3,$4) RETURNING id
+Test SQL error: duplicate key value violates unique constraint "users_email_lower_unique" SQL: INSERT INTO users(name,username,email,password_hash) VALUES($1,$2,$3,$4) RETURNING id
+{"suite":"Account deletion and registration","passed":68,"environment":"Disposable PGlite; no .env/cloud"}
+Applied migration 001_initial.sql
+Applied migration 002_customer_checkout.sql
+Applied migration 003_media_ownership.sql
+Applied migration 004_user_soft_delete.sql
+Applied migration 005_security_monitoring.sql
+API rejected {
+  requestId: '896603ef-998d-482e-91bb-505ab56b488f',
+  method: 'POST',
+  status: 401,
+  resource: 'auth',
+  action: 'login'
+}
+API rejected {
+  requestId: '1477c48e-18e0-455e-9440-d829ab006be1',
+  method: 'POST',
+  status: 404,
+  resource: 'invalid-route'
+}
+API rejected {
+  requestId: '765d5009-27af-44e0-b072-ec7962a5287b',
+  method: 'POST',
+  status: 404,
+  resource: 'invalid-route'
+}
+API rejected {
+  requestId: '7ef40d3b-ea4a-4c7c-9046-e967675a6721',
+  method: 'POST',
+  status: 404,
+  resource: 'invalid-route'
+}
+API rejected {
+  requestId: '78a964dc-34d5-4cf6-97c5-abc127bbf3a6',
+  method: 'POST',
+  status: 404,
+  resource: 'invalid-route'
+}
+API rejected {
+  requestId: '87677e85-94ff-4670-b418-63a84abd9664',
+  method: 'POST',
+  status: 401,
+  resource: 'auth',
+  action: 'login'
+}
+API rejected {
+  requestId: 'ffa15058-f3ee-4392-897b-ce32dcea6986',
+  method: 'POST',
+  status: 401,
+  resource: 'auth',
+  action: 'login'
+}
+API rejected {
+  requestId: '558f1300-c6d8-4a14-a897-664309f4bde0',
+  method: 'POST',
+  status: 401,
+  resource: 'auth',
+  action: 'login'
+}
+API rejected {
+  requestId: '9c780ba8-d6d1-42ef-bca4-df711eccae0e',
+  method: 'POST',
+  status: 401,
+  resource: 'auth',
+  action: 'login'
+}
+API rejected {
+  requestId: 'c36a7132-8daf-4708-934a-0d985efcbd20',
+  method: 'POST',
+  status: 401,
+  resource: 'auth',
+  action: 'login'
+}
+API rejected {
+  requestId: 'c352dce8-ed37-4cfc-af6d-f52bfac9bbf0',
+  method: 'POST',
+  status: 401,
+  resource: 'auth',
+  action: 'login'
+}
+API rejected {
+  requestId: 'e948cfb9-81cd-4423-b314-6bbb45930137',
+  method: 'POST',
+  status: 401,
+  resource: 'auth',
+  action: 'login'
+}
+API rejected {
+  requestId: '0698f57c-8c82-4a4c-939c-1ea13f2a6d71',
+  method: 'POST',
+  status: 401,
+  resource: 'auth',
+  action: 'login'
+}
+API rejected {
+  requestId: '2e206b8c-4f45-4f96-bddc-e6fe2511a099',
+  method: 'POST',
+  status: 401,
+  resource: 'auth',
+  action: 'login'
+}
+API rejected {
+  requestId: '22734d58-054c-475e-9ab2-c8a9797a7b94',
+  method: 'POST',
+  status: 401,
+  resource: 'auth',
+  action: 'login'
+}
+API rejected {
+  requestId: 'e398bf10-6d1e-4c16-93f9-5603095f4f18',
+  method: 'POST',
+  status: 401,
+  resource: 'auth',
+  action: 'login'
+}
+API rejected {
+  requestId: '2cff396f-be83-40b1-aeaa-0f710f74da56',
+  method: 'POST',
+  status: 401,
+  resource: 'auth',
+  action: 'login'
+}
+API rejected {
+  requestId: 'f265447c-c136-483f-9326-04cf1cc578d3',
+  method: 'POST',
+  status: 401,
+  resource: 'auth',
+  action: 'login'
+}
+API rejected {
+  requestId: '3791786c-b6cb-4b48-94a7-178e6feccf4c',
+  method: 'POST',
+  status: 401,
+  resource: 'auth',
+  action: 'login'
+}
+API rejected {
+  requestId: 'c28e378d-92eb-44dc-8e37-ed1a18593745',
+  method: 'POST',
+  status: 401,
+  resource: 'auth',
+  action: 'login'
+}
+API rejected {
+  requestId: '246986f5-9659-47f6-a0ef-2f126d6c7a86',
+  method: 'POST',
+  status: 429,
+  resource: 'auth',
+  action: 'login'
+}
+API rejected {
+  requestId: '72f58487-65b1-45e1-8e60-3035d347ec65',
+  method: 'POST',
+  status: 404,
+  resource: 'invalid-route'
+}
+API rejected {
+  requestId: '5c74342a-900f-4a63-889a-7d8f23bc1f69',
+  method: 'GET',
+  status: 404,
+  resource: 'media'
+}
+API rejected {
+  requestId: 'ab91faa9-408c-4711-9b4d-840c2c6369b4',
+  method: 'PUT',
+  status: 404,
+  resource: 'profile'
+}
+API rejected {
+  requestId: 'c1062f70-d31e-4cbe-bd8e-60107dfed9ac',
+  method: 'GET',
+  status: 404,
+  resource: 'media'
+}
+API rejected {
+  requestId: 'ae571f32-00ff-470c-8ec8-5e15763d878e',
+  method: 'GET',
+  status: 404,
+  resource: 'media'
+}
+API rejected {
+  requestId: '1c383fa3-2d46-433c-a95d-01db7cdb224b',
+  method: 'POST',
+  status: 400,
+  resource: 'auth',
+  action: 'reset'
+}
+API rejected {
+  requestId: '667259d6-bc97-4bf8-bc5d-aa5b3a63f0d6',
+  method: 'POST',
+  status: 400,
+  resource: 'auth',
+  action: 'reset'
+}
+API rejected {
+  requestId: '09096757-28f7-4d57-a8b6-89dad0487a2d',
+  method: 'POST',
+  status: 400,
+  resource: 'auth',
+  action: 'reset'
+}
+API rejected {
+  requestId: '7545b6a4-7a87-4415-b0b7-41999c533c9c',
+  method: 'POST',
+  status: 422,
+  resource: 'products'
+}
+API_REJECTION_CONSOLE_THROTTLED { reason: 'PER_PROCESS_MINUTE_BUDGET' }
+{"passed":58,"suite":"OWASP security regression","assertions":"Canonical routing/rate limits, private media ownership, dashboard RBAC, reset revocation, malformed input, rollback and response headers"}
+Applied migration 001_initial.sql
+Applied migration 002_customer_checkout.sql
+Applied migration 003_media_ownership.sql
+Applied migration 004_user_soft_delete.sql
+Applied migration 005_security_monitoring.sql
+API rejected {
+  requestId: 'c5911faf-2da4-4420-b721-53c9b93caa41',
+  method: 'PUT',
+  status: 403,
+  resource: 'profile'
+}
+{"id":"EMAIL-01","description":"Change recovery email without current password","expected":403,"actual":403,"pass":true}
+API rejected {
+  requestId: 'e5fa3288-4d5e-46a3-b52f-7b8e98af5766',
+  method: 'PUT',
+  status: 403,
+  resource: 'profile'
+}
+{"id":"EMAIL-02","description":"Wrong password cannot authorize recovery email change","expected":403,"actual":403,"pass":true}
+{"id":"EMAIL-03","description":"Legitimate recovery email change succeeds","expected":200,"actual":200,"pass":true}
+API rejected {
+  requestId: '6ed5d5d4-cada-4d41-b080-89aaa69beeea',
+  method: 'GET',
+  status: 401,
+  resource: 'profile'
+}
+{"id":"EMAIL-04","description":"Recovery email change revokes other sessions","expected":401,"actual":401,"pass":true}
+API rejected {
+  requestId: '46909956-dcef-4b1f-915a-b3cce5a37e22',
+  method: 'POST',
+  status: 400,
+  resource: 'auth',
+  action: 'reset'
+}
+{"id":"EMAIL-05","description":"Recovery token from former email is invalidated","expected":400,"actual":400,"pass":true}
+Security event { action: 'PASSWORD_RESET_DELIVERY_FAILED', userId: 6 }
+{"id":"SMTP-01","description":"SMTP failure returns same status for existing/missing account","expected":[200,200],"actual":[200,200],"pass":true}
+{"id":"SMTP-02","description":"SMTP failure does not disclose account through response body","expected":true,"actual":true,"pass":true}
+{"id":"URL-01","description":"Malformed URL encoding is a client error, not server failure","expected":400,"actual":400,"pass":true}
+{"id":"URL-02","description":"Malformed URL error is not cacheable","expected":"no-store","actual":"no-store","pass":true}
+API rejected {
+  requestId: '441b7959-57c2-4410-8650-a72004f9c6c0',
+  method: 'PUT',
+  status: 403,
+  resource: 'profile'
+}
+{"id":"CSRF-01","description":"Invalid/stale session or CSRF never allows write","expected":true,"actual":true,"pass":true}
+{"suite":"OWASP verification","passed":10,"failed":0}
+Applied migration 001_initial.sql
+Applied migration 002_customer_checkout.sql
+Applied migration 003_media_ownership.sql
+Applied migration 004_user_soft_delete.sql
+Applied migration 005_security_monitoring.sql
+{"id":"REGISTER-01","expected":[200,200],"actual":[200,200],"pass":true}
+{"id":"REGISTER-02","expected":true,"actual":true,"pass":true}
+{"id":"REGISTER-03","expected":{"status":"Pending","role":"Guest"},"actual":{"status":"Pending","role":"Guest"},"pass":true}
+{"suite":"OWASP registration verification","passed":3,"failed":0}
+Applied migration 001_initial.sql
+Applied migration 002_customer_checkout.sql
+Applied migration 003_media_ownership.sql
+Applied migration 004_user_soft_delete.sql
+Applied migration 005_security_monitoring.sql
+Created initial admin; no demo records inserted.
+API rejected {
+  requestId: 'ac60c6aa-db49-4334-9a4b-30c3c6934204',
+  method: 'GET',
+  status: 401,
+  resource: 'users'
+}
+{"passed":15,"mode":"production","assertions":"Admin-only initialization, idempotent startup, no demo records, Secure cookie, no reset token disclosure, authenticated management through production dispatcher"}
+Applied migration 001_initial.sql
+Applied migration 002_customer_checkout.sql
+Applied migration 003_media_ownership.sql
+Applied migration 004_user_soft_delete.sql
+Applied migration 005_security_monitoring.sql
+Created initial admin; no demo records inserted.
+Runtime role ready. Set Vercel DATABASE_URL username to lumina_app.<project-ref> and use its password.
+{"passed":7,"assertions":"Runtime role read/write, no DROP, no audit/migration DELETE, RLS enabled, no superuser/bypass"}
+Applied migration 001_initial.sql
+Applied migration 002_customer_checkout.sql
+Applied migration 003_media_ownership.sql
+Applied migration 004_user_soft_delete.sql
+Applied migration 005_security_monitoring.sql
+API rejected {
+  requestId: '3a2b8e04-7d90-4972-9d92-7642d79d3893',
+  method: 'POST',
+  status: 401,
+  resource: 'auth',
+  action: 'login'
+}
+API rejected {
+  requestId: '01ae3b20-1fa0-47ff-a84a-6d594576e762',
+  method: 'GET',
+  status: 403,
+  resource: 'roles'
+}
+API rejected {
+  requestId: 'a561db71-d282-458e-a0d5-738ff9cac825',
+  method: 'POST',
+  status: 401,
+  resource: 'auth',
+  action: 'login'
+}
+API rejected {
+  requestId: '5d19bd64-eb9b-4cd9-85ff-abbdf513dbdb',
+  method: 'POST',
+  status: 401,
+  resource: 'auth',
+  action: 'login'
+}
+API rejected {
+  requestId: '82b32346-c045-45f5-80f5-93c977b7f4de',
+  method: 'POST',
+  status: 401,
+  resource: 'auth',
+  action: 'login'
+}
+API rejected {
+  requestId: '0eb4d4f0-961f-40b1-a3de-bb115457b20a',
+  method: 'POST',
+  status: 401,
+  resource: 'auth',
+  action: 'login'
+}
+API rejected {
+  requestId: '6c7de611-1008-4e94-aee4-e76bfa41eff0',
+  method: 'POST',
+  status: 401,
+  resource: 'auth',
+  action: 'login'
+}
+API rejected {
+  requestId: '2c877a50-68f6-4741-a83c-1f77bce3ce58',
+  method: 'GET',
+  status: 403,
+  resource: 'security-monitoring'
+}
+API rejected {
+  requestId: '8aa6a074-8462-4e17-9f93-664558ac73d1',
+  method: 'GET',
+  status: 403,
+  resource: 'security-monitoring'
+}
+API rejected {
+  requestId: '0982e9d2-b169-41d1-b31b-35aecf0c02aa',
+  method: 'GET',
+  status: 401,
+  resource: 'security-monitoring'
+}
+API rejected {
+  requestId: '26f70262-cd3a-4cc8-976f-a4e081996371',
+  method: 'PUT',
+  status: 403,
+  resource: 'security-monitoring'
+}
+API rejected {
+  requestId: '8051bca9-2225-4eac-bedd-4d7472ba3dd9',
+  method: 'PUT',
+  status: 409,
+  resource: 'security-monitoring'
+}
+API rejected {
+  requestId: 'ee74f596-ec5c-412b-8a2f-bc4ac8204aa7',
+  method: 'PUT',
+  status: 422,
+  resource: 'security-monitoring'
+}
+API rejected {
+  requestId: 'd4a2f7ee-101e-4420-af2e-dcf29c81fe85',
+  method: 'GET',
+  status: 403,
+  resource: 'roles'
+}
+API rejected {
+  requestId: '7ede3452-02fe-4f32-ab53-be6f7d2e49b9',
+  method: 'GET',
+  status: 403,
+  resource: 'roles'
+}
+API rejected {
+  requestId: '84909178-0d4f-4fbe-8543-749cd73ac0f7',
+  method: 'GET',
+  status: 403,
+  resource: 'roles'
+}
+API rejected {
+  requestId: 'c3c78b5a-4e5b-464c-b273-076374d0b865',
+  method: 'GET',
+  status: 403,
+  resource: 'roles'
+}
+API rejected {
+  requestId: '6921faf9-c6ca-4a2c-8e62-9cdc6a777e30',
+  method: 'GET',
+  status: 403,
+  resource: 'roles'
+}
+API rejected {
+  requestId: '6dfe85cd-d09d-4e45-8d7a-3ad485cae63b',
+  method: 'GET',
+  status: 403,
+  resource: 'roles'
+}
+API rejected {
+  requestId: 'c692c044-7ece-406f-86a9-196624ed3eca',
+  method: 'GET',
+  status: 403,
+  resource: 'roles'
+}
+API rejected {
+  requestId: 'a949f3fb-8222-4ed5-a8da-27eed33c7693',
+  method: 'GET',
+  status: 403,
+  resource: 'roles'
+}
+API rejected {
+  requestId: '38ba6bde-8523-42d1-b39c-9a9f1c2451c5',
+  method: 'GET',
+  status: 403,
+  resource: 'roles'
+}
+API rejected {
+  requestId: 'd9d2562a-c626-4449-b086-868c243f2c1a',
+  method: 'GET',
+  status: 403,
+  resource: 'roles'
+}
+API rejected {
+  requestId: 'd2203346-5319-41a0-a7bb-a1195fa52bd9',
+  method: 'GET',
+  status: 403,
+  resource: 'roles'
+}
+API rejected {
+  requestId: '090d4353-c075-4215-9c89-b397bf80fa4e',
+  method: 'GET',
+  status: 403,
+  resource: 'roles'
+}
+API rejected {
+  requestId: '4ccfb76a-9522-441b-87da-2708c876ac8a',
+  method: 'GET',
+  status: 403,
+  resource: 'roles'
+}
+API rejected {
+  requestId: 'ce0368d2-5a23-4ca4-94a0-719291832fcb',
+  method: 'GET',
+  status: 403,
+  resource: 'roles'
+}
+API rejected {
+  requestId: '28b17a14-153e-457a-af1b-2361dd9f9e26',
+  method: 'GET',
+  status: 403,
+  resource: 'roles'
+}
+API rejected {
+  requestId: 'ab81a455-3601-425c-a754-d4cba907cd4c',
+  method: 'GET',
+  status: 403,
+  resource: 'roles'
+}
+API rejected {
+  requestId: '71844a5d-8bdf-45e1-b036-fcdd1d8014d4',
+  method: 'GET',
+  status: 401,
+  resource: 'users'
+}
+API_REJECTION_CONSOLE_THROTTLED { reason: 'PER_PROCESS_MINUTE_BUDGET' }
+Runtime role ready. Set Vercel DATABASE_URL username to lumina_app.<project-ref> and use its password.
+{"suite":"Security monitoring integration","passed":32,"failed":0,"skipped":2}
+
+> lumina-mvc-vercel@1.0.0 test:shopping
+> node --import tsx tests/shopping.tsx
+
+Passed Admin: variants, merge, quantities, totals, checkout, payment previews, persistence, account isolation.
+Passed Employee: variants, merge, quantities, totals, checkout, payment previews, persistence, account isolation.
+Passed: stock availability, API retry, invalid storage, COD review, policy consent, network retry, order navigation and cart clearing.
+
+> lumina-mvc-vercel@1.0.0 test:storefront
+> node --import tsx tests/storefront.tsx
+
+Passed storefront: anonymous home/detail/policy, login gate, resumed cart, Guest COD/cancel, no management UI/API, logout isolation, filters and Admin/Employee routing.
+
+> lumina-mvc-vercel@1.0.0 test:navigation
+> node --import tsx tests/navigation.tsx
+
+Passed: all sidebar pages, profile, hash navigation, stale payloads, reversed responses, stale 401, error recovery, unmount (StrictMode).
+
+> lumina-mvc-vercel@1.0.0 test:request-url
+> node --import tsx tests/request-url.ts
+
+Passed 55 request URL checks: local aliases, Vite ports, invalid Host, remote peers, production.
+
+> lumina-mvc-vercel@1.0.0 test:accounts-ui
+> node --import tsx tests/accounts-ui.tsx
+
+{"suite":"Account management UI","passed":true,"checks":"New profile fields, approve, lock, delete/cancel/retry, pending request, self-protection"}
+
+> lumina-mvc-vercel@1.0.0 test:api-routing
+> node --import tsx tests/api-routing.ts
+
+Passed 20 API routing checks.
+
+> lumina-mvc-vercel@1.0.0 test:seed:fashion
+> node --import tsx tests/fashion-demo.ts
+
+Applied migration 001_initial.sql
+Applied migration 002_customer_checkout.sql
+Applied migration 003_media_ownership.sql
+Applied migration 004_user_soft_delete.sql
+Applied migration 005_security_monitoring.sql
+Test SQL error: new row for relation "customers" violates check constraint "seed_failure_probe" SQL: INSERT INTO customers(name,email,phone,address) VALUES($1,$2,$3,$4) RETURNING id
+PASS: counts, linked totals, stock ledger, preservation, concurrent/rerun safety, collision handling, product/order/role/notification cases.
+
+> lumina-mvc-vercel@1.0.0 test:monitoring:unit
+> node --import tsx tests/security-monitoring-unit.ts
+
+{"suite":"Security monitoring unit","passed":22,"failed":0}
+
+> lumina-mvc-vercel@1.0.0 test:monitoring:ui
+> node --import tsx tests/security-monitoring-ui.tsx
+
+{"suite":"Security monitoring UI","passed":14,"failed":0}
