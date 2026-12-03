@@ -276,6 +276,8 @@ Khởi động server không tự migrate hay seed. Build frontend không có ng
 
 ## Kiểm thử
 
+Module **Admin → Security Monitoring** bổ sung structured security events, detection rules, alerts/history và polling có phân trang. Xem [hướng dẫn, migration 005, cấu hình và quyền database](docs/SECURITY-MONITORING.md) cùng [phạm vi đánh giá và bằng chứng](docs/security-monitoring/EVALUATION.md). Module dùng session/RBAC hiện có; phần Zero Trust/Cloudflare nằm ngoài phạm vi. Migration mới cần operator review/áp dụng riêng, không chạy trong build/startup.
+
 Chạy bộ kiểm tra local từ thư mục gốc:
 
 ```sh

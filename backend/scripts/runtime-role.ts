@@ -14,6 +14,15 @@ try {
     await run(`GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA "${config.schema}" TO ${role}`);
     await run(`REVOKE INSERT, UPDATE, DELETE ON "${config.schema}".schema_migrations FROM ${role}`);
     await run(`REVOKE UPDATE, DELETE ON "${config.schema}".activity_logs FROM ${role}`);
+    const securityTables=new Set((await all("SELECT tablename FROM pg_tables WHERE schemaname=? AND tablename LIKE 'security_%'",config.schema)).map(r=>r.tablename));
+    for(const table of ['security_events','security_alert_history']) if(securityTables.has(table))
+      await run(`REVOKE UPDATE, DELETE ON "${config.schema}".${table} FROM ${role}`);
+    for(const table of ['security_detection_state','security_email_outbox']) if(securityTables.has(table))
+      await run(`REVOKE DELETE ON "${config.schema}".${table} FROM ${role}`);
+    if(securityTables.has('security_alerts')) {
+      await run(`REVOKE UPDATE, DELETE ON "${config.schema}".security_alerts FROM ${role}`);
+      await run(`GRANT UPDATE(status,revision,updated_by,updated_at,first_seen_at,last_seen_at,last_event_id,occurrence_count) ON "${config.schema}".security_alerts TO ${role}`);
+    }
     const untrusted=await all("SELECT rolname FROM pg_roles WHERE rolname IN ('anon','authenticated')");
     for(const roleName of ['PUBLIC',...untrusted.map(r=>r.rolname)]) {
       await run(`REVOKE ALL ON SCHEMA "${config.schema}" FROM ${roleName}`);

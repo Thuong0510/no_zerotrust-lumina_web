@@ -7,6 +7,7 @@ export function requiredApiPermission(method: string, pathname: string): string 
   if (!parts) return;
   const [resource, id, action] = parts;
   const read = method === 'GET';
+  if (resource === 'security-monitoring') return 'activity.view';
   if (resource === 'products') return read ? 'product.view' : 'product.' + (method === 'DELETE' ? 'delete' : id ? 'edit' : 'create');
   if (resource === 'inventory') return read ? 'inventory.view' : 'inventory.edit';
   if (resource === 'orders') return read ? 'order.view' : method === 'POST' ? 'order.create' : 'order.edit';

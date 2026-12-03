@@ -1,0 +1,369 @@
+{
+  "suite": "Security monitoring integration",
+  "timestamp": "2026-11-30T08:25:50.625Z",
+  "environment": "Disposable PGlite; synthetic fixtures/fault injection; no .env/cloud/real SMTP",
+  "completed": true,
+  "checks": [
+    {
+      "id": "MIGRATION-PRESERVES-DATA",
+      "expected": 6,
+      "actual": 6,
+      "status": "PASS"
+    },
+    {
+      "id": "TC-MON-01",
+      "expected": {
+        "http": 401,
+        "type": "AUTH_LOGIN_FAILED",
+        "actor": null,
+        "target": 6
+      },
+      "actual": {
+        "http": 401,
+        "type": "AUTH_LOGIN_FAILED",
+        "actor": null,
+        "target": 6
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "TC-MON-02",
+      "expected": {
+        "http": 403,
+        "user": 2,
+        "adminOnly": true
+      },
+      "actual": {
+        "http": 403,
+        "user": 2,
+        "adminOnly": true
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "TC-MON-03",
+      "expected": "Outside approved scope",
+      "actual": "Cloudflare/JWT integration excluded by user",
+      "status": "SKIPPED"
+    },
+    {
+      "id": "TC-MON-04",
+      "expected": {
+        "severity": "MEDIUM",
+        "count": 5
+      },
+      "actual": {
+        "severity": "MEDIUM",
+        "count": 5
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "TC-MON-05",
+      "expected": {
+        "severity": "HIGH",
+        "count": 3,
+        "critical": 0
+      },
+      "actual": {
+        "severity": "HIGH",
+        "count": 3,
+        "critical": 0
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "TC-MON-06",
+      "expected": {
+        "http": 200,
+        "source": "backend",
+        "hasTimeline": true
+      },
+      "actual": {
+        "http": 200,
+        "source": "backend",
+        "hasTimeline": true
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "TC-MON-07",
+      "expected": [
+        403,
+        403,
+        401
+      ],
+      "actual": [
+        403,
+        403,
+        401
+      ],
+      "status": "PASS"
+    },
+    {
+      "id": "CSRF-PROTECTION",
+      "expected": 403,
+      "actual": 403,
+      "status": "PASS"
+    },
+    {
+      "id": "TC-MON-08",
+      "expected": {
+        "http": 200,
+        "status": "ACKNOWLEDGED",
+        "actor": 1,
+        "from": "NEW",
+        "to": "ACKNOWLEDGED"
+      },
+      "actual": {
+        "http": 200,
+        "status": "ACKNOWLEDGED",
+        "actor": 1,
+        "from": "NEW",
+        "to": "ACKNOWLEDGED"
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "OPTIMISTIC-CONCURRENCY",
+      "expected": 409,
+      "actual": 409,
+      "status": "PASS"
+    },
+    {
+      "id": "STATUS-REASON-VALIDATION",
+      "expected": 422,
+      "actual": 422,
+      "status": "PASS"
+    },
+    {
+      "id": "TC-MON-09",
+      "expected": false,
+      "actual": false,
+      "status": "PASS"
+    },
+    {
+      "id": "TC-MON-10",
+      "expected": {
+        "events": 18,
+        "blocked": 5,
+        "unauthorized": 4,
+        "timeline": 18
+      },
+      "actual": {
+        "events": 18,
+        "blocked": 5,
+        "unauthorized": 4,
+        "timeline": 18
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "TC-MON-11",
+      "expected": {
+        "before": 1,
+        "after": 1,
+        "allBlocked": true,
+        "suppressed": true
+      },
+      "actual": {
+        "before": 1,
+        "after": 1,
+        "allBlocked": true,
+        "suppressed": true
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "TC-MON-12",
+      "expected": "Outside approved scope",
+      "actual": "No Edge events ingested or fabricated; Cloudflare excluded by user",
+      "status": "SKIPPED"
+    },
+    {
+      "id": "SOURCE-PROVENANCE",
+      "expected": 0,
+      "actual": 0,
+      "status": "PASS"
+    },
+    {
+      "id": "ANONYMOUS-BOOTSTRAP-NO-ATTACK",
+      "expected": 0,
+      "actual": 0,
+      "status": "PASS"
+    },
+    {
+      "id": "PERMISSION-PROBES-SILENT",
+      "expected": 0,
+      "actual": 0,
+      "status": "PASS"
+    },
+    {
+      "id": "OWNERSHIP-404-AMBIGUITY",
+      "expected": {
+        "http": 404,
+        "reason": "NOT_FOUND_OR_NOT_OWNED",
+        "unauthorized": 0
+      },
+      "actual": {
+        "http": 404,
+        "reason": "NOT_FOUND_OR_NOT_OWNED",
+        "unauthorized": 0
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "CURSOR-PAGINATION",
+      "expected": {
+        "size": 2,
+        "nextSize": 2,
+        "overlap": false
+      },
+      "actual": {
+        "size": 2,
+        "nextSize": 2,
+        "overlap": false
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "BOUNDED-QUERY-VALIDATION",
+      "expected": "All six invalid filters rejected",
+      "actual": "All six invalid filters rejected",
+      "status": "PASS"
+    },
+    {
+      "id": "ROLLBACK-INDEPENDENCE",
+      "expected": {
+        "mutation": 0,
+        "denial": 1,
+        "success": 0
+      },
+      "actual": {
+        "mutation": 0,
+        "denial": 1,
+        "success": 0
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "CRITICAL-REQUIRES-INVARIANT",
+      "expected": "CRITICAL",
+      "actual": "CRITICAL",
+      "status": "PASS"
+    },
+    {
+      "id": "SESSION-EXPIRY",
+      "expected": "SESSION_EXPIRED",
+      "actual": "SESSION_EXPIRED",
+      "status": "PASS"
+    },
+    {
+      "id": "TARGET-USER-FILTER",
+      "expected": true,
+      "actual": true,
+      "status": "PASS"
+    },
+    {
+      "id": "COOLDOWN-EXPIRY",
+      "expected": 2,
+      "actual": 2,
+      "status": "PASS"
+    },
+    {
+      "id": "OUT-OF-ORDER-OBSERVATIONS",
+      "expected": 1796027150149,
+      "actual": 1796027150149,
+      "status": "PASS"
+    },
+    {
+      "id": "MONITORING-FAILURE-PRESERVES-ENFORCEMENT",
+      "expected": {
+        "status": 403,
+        "bounded": true,
+        "fallback": true
+      },
+      "actual": {
+        "status": 403,
+        "bounded": true,
+        "fallback": true
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "FALLBACK-REDACTION",
+      "expected": false,
+      "actual": false,
+      "status": "PASS"
+    },
+    {
+      "id": "EMAIL-DEDUP-AND-CLAIM",
+      "expected": 4,
+      "actual": 4,
+      "status": "PASS"
+    },
+    {
+      "id": "EMAIL-UNCERTAIN-NOT-RESENT",
+      "expected": 1,
+      "actual": 1,
+      "status": "PASS"
+    },
+    {
+      "id": "RUNTIME-APPEND-ONLY",
+      "expected": "Read/insert allowed; six tampering operations rejected",
+      "actual": "Read/insert allowed; six tampering operations rejected",
+      "status": "PASS"
+    },
+    {
+      "id": "RETENTION-SQL",
+      "expected": "Executed on disposable DB only",
+      "actual": "Executed on disposable DB only",
+      "status": "PASS"
+    }
+  ],
+  "evaluation": {
+    "dataset": "Synthetic local fixtures and explicitly injected privilege invariant; not production attack measurements",
+    "eventsRecorded": 47,
+    "alertsByRule": [
+      {
+        "rule_id": "authentication_burst",
+        "severity": "MEDIUM",
+        "count": 1
+      },
+      {
+        "rule_id": "authorization_burst",
+        "severity": "MEDIUM",
+        "count": 2
+      },
+      {
+        "rule_id": "employee_admin_probe",
+        "severity": "HIGH",
+        "count": 1
+      },
+      {
+        "rule_id": "exploit_signals",
+        "severity": "HIGH",
+        "count": 2
+      },
+      {
+        "rule_id": "privilege_invariant",
+        "severity": "CRITICAL",
+        "count": 1
+      }
+    ],
+    "volume": {
+      "observed": 51,
+      "persisted": 47,
+      "suppressed": 4
+    },
+    "timing": {
+      "average_first_signal_to_detection_ms": 527,
+      "maximum_first_signal_to_detection_ms": 1071
+    },
+    "timingNote": "Excludes the fixture whose detected_at was deliberately aged to test cooldown expiry; starts at first correlated signal, not threshold crossing.",
+    "detectionRate": null,
+    "falsePositiveRate": null,
+    "realAttackAttempts": null,
+    "limitation": "No representative labeled attack/benign dataset. Test pass rate is not detection rate. No Zero Trust comparison in approved scope."
+  }
+}

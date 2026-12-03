@@ -4,6 +4,8 @@ import { sendResetEmail } from './mailService.js';
 import { z } from 'zod';
 import { AppError, one, run, db, stmt, digest, random, hashPassword, verifyPassword, throttle, audit, ip, startSession, currentUser, safeUser, csrf } from '../middleware/security.js';
 import { parse, password, registerSchema } from './validation.js';
+import { observeSecurity, loginSubject, setSecurityActor } from '../middleware/securityContext.js';
+import { monitoringConfig } from '../config/securityMonitoring.js';
 export async function auth(req: Request, action: string, data: any, user: any) {
     csrf(req, action === 'logout' || action === 'change-password' ? user : null);
     if (action === 'login') {
@@ -11,20 +13,29 @@ export async function auth(req: Request, action: string, data: any, user: any) {
         const u = await authModel.authQuery1(d.login, d.login);
         const fallback = 'pbkdf2_sha256:600000:' + '0'.repeat(64) + ':' + '0'.repeat(64);
         const valid = await verifyPassword(d.password, u?.password_hash || fallback);
-        if (u?.locked_until > Date.now())
+        const subjectKey=loginSubject(d.login,monitoringConfig().correlationKey);
+        if (u?.locked_until > Date.now()) {
+            observeSecurity({type:'AUTH_ACCOUNT_BLOCKED',reason:'ACCOUNT_LOCKED',result:'BLOCKED',targetUserId:u.id,subjectKey});
             throw new AppError(429, 'Tài khoản tạm khóa. Thử lại sau 15 phút.');
+        }
         if (!u || !valid) {
+            observeSecurity({type:'AUTH_LOGIN_FAILED',reason:'INVALID_CREDENTIALS',result:'FAILURE',targetUserId:u?.id,subjectKey});
             await audit(req,u?.id || null,'LOGIN_FAILED','Session');
             if (u)
                 await authModel.authQuery2(Date.now() + 900000, u.id);
             throw new AppError(401, 'Email hoặc mật khẩu không chính xác.');
         }
-        if (u.status !== 'Active')
+        if (u.status !== 'Active') {
+            observeSecurity({type:'AUTH_ACCOUNT_BLOCKED',reason:'ACCOUNT_INACTIVE',result:'BLOCKED',targetUserId:u.id});
             throw new AppError(403, 'Tài khoản đang chờ duyệt, bị khóa hoặc đã ngừng hoạt động.');
+        }
         await authModel.authQuery3(u.id);
         if(u.password_hash.split(':').length===2) await authModel.upgradePasswordHash(await hashPassword(d.password),u.id);
         const s = await startSession(req, u.id, !!d.remember);
         await audit(req, u.id, 'LOGIN', 'Session');
+        const authenticated=await currentUser(new Request(req.url,{headers:{cookie:s.cookie.split(';')[0]}}));
+        setSecurityActor(authenticated);
+        observeSecurity({type:'AUTH_LOGIN_SUCCESS',reason:'CREDENTIALS_VERIFIED',result:'SUCCESS',committedOnly:true});
         return { body: { ok: true }, cookie: s.cookie };
     }
     if (action === 'register') {
@@ -78,6 +89,7 @@ export async function auth(req: Request, action: string, data: any, user: any) {
     if (action === 'logout') {
         await authModel.authQuery14(user.token_hash);
         await audit(req, user.id, 'LOGOUT', 'Session');
+        observeSecurity({type:'AUTH_LOGOUT',reason:'USER_LOGOUT',result:'SUCCESS',committedOnly:true});
         return { body: { ok: true }, cookie: 'lumina_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0' + (new URL(req.url).protocol === 'https:' ? '; Secure' : '') };
     }
     if (action === 'change-password') {

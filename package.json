@@ -33,7 +33,14 @@
     "test:accounts-ui": "node --import tsx tests/accounts-ui.tsx",
     "test:seed:fashion": "node --import tsx tests/fashion-demo.ts",
     "test:api-routing": "node --import tsx tests/api-routing.ts",
-    "test": "npm run test:embedded && npm run test:shopping && npm run test:storefront && npm run test:navigation && npm run test:request-url && npm run test:accounts-ui && npm run test:api-routing && npm run test:seed:fashion"
+    "test": "npm run test:embedded && npm run test:shopping && npm run test:storefront && npm run test:navigation && npm run test:request-url && npm run test:accounts-ui && npm run test:api-routing && npm run test:seed:fashion && npm run test:monitoring:unit && npm run test:monitoring:ui",
+    "test:monitoring:unit": "node --import tsx tests/security-monitoring-unit.ts",
+    "test:monitoring:integration": "node --import tsx tests/embedded.ts monitoring",
+    "test:monitoring:ui": "node --import tsx tests/security-monitoring-ui.tsx",
+    "test:monitoring": "npm run test:monitoring:unit && npm run test:monitoring:integration && npm run test:monitoring:ui",
+    "security:evidence": "node scripts/security-monitoring-evidence.mjs",
+    "security:email": "node --env-file=.env --import tsx backend/scripts/security-alert-email.ts",
+    "test:monitoring:browser": "node tests/security-monitoring-browser.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.117.3",

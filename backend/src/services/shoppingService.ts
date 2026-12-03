@@ -5,6 +5,7 @@ import { transaction } from '../models/database.js';
 import * as shopping from '../models/shoppingModel.js';
 import * as business from '../models/businessModel.js';
 import { parse } from './validation.js';
+import { observeSecurity } from '../middleware/securityContext.js';
 
 const itemsSchema = z.array(z.object({variant_id:z.number().int().positive(),quantity:z.number().int().min(1).max(99)}).strict()).min(1).max(50);
 const shippingSchema = z.object({name:z.string().trim().min(2).max(100),email:z.string().trim().email().max(150).transform(v=>v.toLowerCase()),phone:z.string().trim().regex(/^[+0-9 ()-]{8,20}$/),address:z.string().trim().min(5).max(500),notes:z.string().trim().max(500).default('')}).strict();
@@ -32,7 +33,7 @@ export async function checkoutAddress(user: any) { return await shopping.savedAd
 export async function myOrders(user: any, id?: number) {
   if(!id) return shopping.ownOrders(user.id);
   const row=await shopping.ownOrder(user.id,id);
-  if(!row) throw new AppError(404,'Không tìm thấy đơn hàng của bạn.');
+  if(!row) {observeSecurity({type:'RESOURCE_NOT_ACCESSIBLE',reason:'NOT_FOUND_OR_NOT_OWNED',result:'FAILURE'});throw new AppError(404,'Không tìm thấy đơn hàng của bạn.');}
   return {...row,subtotal:row.total-row.shipping_fee,items:await shopping.ownItems(id)};
 }
 export async function placeCheckout(req: Request,user: any,data: unknown) {
@@ -61,7 +62,7 @@ export async function placeCheckout(req: Request,user: any,data: unknown) {
 export async function cancelMyOrder(req: Request,user: any,id: number) {
   return transaction(async()=>{
     const own=await shopping.ownOrder(user.id,id);
-    if(!own) throw new AppError(404,'Không tìm thấy đơn hàng của bạn.');
+    if(!own) {observeSecurity({type:'RESOURCE_NOT_ACCESSIBLE',reason:'NOT_FOUND_OR_NOT_OWNED',result:'FAILURE'});throw new AppError(404,'Không tìm thấy đơn hàng của bạn.');}
     if(own.status==='Cancelled') return {ok:true};
     if(own.status!=='Pending'||own.payment!=='Unpaid') throw new AppError(409,'Chỉ tự hủy đơn chưa thanh toán và đang chờ xác nhận. Vui lòng liên hệ cửa hàng.');
     const old=await business.updateOrderQuery1(id);

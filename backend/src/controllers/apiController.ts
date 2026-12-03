@@ -13,6 +13,9 @@ import { auth } from '../services/authService.js';
 import { listEntity, detailEntity, mutateEntity, variants } from '../services/catalogService.js';
 import { inventory, stock, orders, orderDetail, createOrder, updateOrder, editOrderItems, dashboard, reports } from '../services/businessService.js';
 import { parse } from '../services/validation.js';
+import { handleSecurityMonitoring } from './securityMonitoringController.js';
+import { observeSecurity, securityContext } from '../middleware/securityContext.js';
+import { requiredApiPermission } from '../config/accessPolicy.js';
 const securityHeaders = { 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Cache-Control': 'no-store', 'Permissions-Policy': 'camera=(), microphone=(), geolocation=()' };
 function response(body: any, status = 200, cookie?: string) { const headers: any = { ...securityHeaders, 'Content-Type': 'application/json' }; if (cookie)
     headers['Set-Cookie'] = cookie; return new Response(JSON.stringify(body), { status, headers }); }
@@ -55,6 +58,7 @@ export async function handle(req: Request) {
             throw new AppError(401, 'Vui lòng đăng nhập.');
         if (write)
             csrf(req, user);
+        if (resource === 'security-monitoring') return response(await handleSecurityMonitoring(req,user,arg,extra));
         if (resource === 'bootstrap' && method === 'GET')
             return response({ user: safeUser(user), demo: env.DEMO_MODE === 'true' });
         if (resource === 'dashboard' && method === 'GET')
@@ -198,10 +202,23 @@ export async function handle(req: Request) {
         throw new AppError(404, 'Page Not Found');
     }
     catch (e: any) {
+        // Only terminal denials reach here; hasPermission/search probes stay silent.
+        if(e instanceof AppError) {
+            const context=securityContext.getStore();
+            if(e.status===401 && !context?.observations.some(o=>['AUTH_LOGIN_FAILED','AUTH_ACCOUNT_BLOCKED','SESSION_INVALID','SESSION_EXPIRED'].includes(o.event.event_type)))
+                observeSecurity({type:'UNAUTHENTICATED_ACCESS',reason:'AUTH_REQUIRED',result:'BLOCKED'});
+            if(e.status===403 && !context?.observations.some(o=>['CSRF_REJECTED','ORIGIN_REJECTED','AUTH_ACCOUNT_BLOCKED','AUTH_LOGIN_FAILED'].includes(o.event.event_type))) {
+                const permission=requiredApiPermission(req.method,new URL(req.url).pathname);
+                observeSecurity({type:'AUTHORIZATION_DENIED',reason:'PERMISSION_DENIED',result:'BLOCKED',metadata:{permission:permission||'operation',admin_only:permission?adminPermissions.includes(permission):false}});
+            }
+            if(e.status===429)observeSecurity({type:'RATE_LIMITED',reason:'REQUEST_RATE_LIMIT',result:'BLOCKED'});
+            if(e.status===405)observeSecurity({type:'METHOD_REJECTED',reason:'METHOD_NOT_ALLOWED',result:'BLOCKED'});
+        }
         if (e instanceof AppError)
             return response({ error: e.message, code: e.code }, e.status);
         if(e instanceof SyntaxError) return response({error:'JSON không hợp lệ.'},400);
         if(e?.code === '42P01' || e?.code === '3F000') return response({error:'Database chưa được khởi tạo. Chạy migration trước khi sử dụng.'},503);
+        if(e?.code === '57014') return response({error:'Truy vấn quá thời gian cho phép. Vui lòng thử lại.'},503);
         if(['22P02','22003','22007'].includes(e?.code)) return response({error:'Giá trị dữ liệu không hợp lệ.'},400);
         const message = String(e?.message || '');
         if (e?.code === '23505' || /UNIQUE constraint/i.test(message))

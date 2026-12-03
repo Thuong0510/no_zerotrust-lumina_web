@@ -4,8 +4,11 @@ import * as authModel from '../models/authModel.js';
 import {AppError, audit, db, verifyPassword} from '../middleware/security.js';
 import {assertMediaAccess} from './mediaService.js';
 import {parse} from './validation.js';
+import {observeSecurity} from '../middleware/securityContext.js';
 
 export async function updateProfile(req:Request,user:any,input:unknown) {
+  if(input && typeof input==='object' && ['role','permissions'].some(field=>Object.hasOwn(input,field)))
+    observeSecurity({type:'AUTHORIZATION_DENIED',reason:'FORBIDDEN_PROFILE_FIELD',result:'BLOCKED',metadata:{admin_only:false}});
   const d=parse(z.object({
     name:z.string().min(2).max(100),phone:z.string().max(20),
     email:z.string().trim().email().max(150).transform(value=>value.toLowerCase()),
@@ -15,8 +18,10 @@ export async function updateProfile(req:Request,user:any,input:unknown) {
   const emailChanged=d.email!==user.email.toLowerCase();
   if(emailChanged) {
     const stored=await authModel.authQuery15(user.id);
-    if(!d.current_password || !stored || !await verifyPassword(d.current_password,stored.password_hash))
+    if(!d.current_password || !stored || !await verifyPassword(d.current_password,stored.password_hash)) {
+      observeSecurity({type:'AUTH_LOGIN_FAILED',reason:'REAUTHENTICATION_FAILED',targetUserId:user.id,result:'FAILURE'});
       throw new AppError(403,'Vui lòng nhập đúng mật khẩu hiện tại để đổi email.');
+    }
   }
   if(d.avatar)await assertMediaAccess(user,d.avatar);
   await systemModel.handleQuery1(d.name,d.phone,d.email,d.avatar || null,user.id);
