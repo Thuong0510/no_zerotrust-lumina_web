@@ -21,7 +21,7 @@ export function monitoringConfig() {
     emailEnabled: c.SECURITY_ALERT_EMAIL_ENABLED === 'true' && Boolean(c.SECURITY_ALERT_EMAIL_TO),
     emailTo: c.SECURITY_ALERT_EMAIL_TO, correlationKey: c.SECURITY_CORRELATION_KEY,
     rules: [
-      ['session_context_change', 'HIGH', 1, 'Cùng phiên xác thực đổi dải mạng và nhóm trình duyệt hoặc hệ điều hành trong cửa sổ tương quan.'],
+      ['session_context_change', 'MEDIUM', 1, 'Cùng phiên xác thực đổi dải mạng hoặc nhóm client trong 300 giây. HIGH khi cả hai tín hiệu thay đổi.'],
       ['authentication_burst', 'MEDIUM', c.SECURITY_AUTH_THRESHOLD, 'Nhiều lần xác thực thất bại trên cùng tài khoản đích.'],
       ['authentication_ip_burst', 'MEDIUM', c.SECURITY_AUTH_IP_THRESHOLD, 'Nhiều lần xác thực thất bại từ cùng IP đã xác định nguồn.'],
       ['authorization_burst', 'MEDIUM', c.SECURITY_DENIAL_THRESHOLD, 'Tài khoản bị từ chối quyền nhiều lần.'],
@@ -31,6 +31,8 @@ export function monitoringConfig() {
       ['privilege_invariant', 'CRITICAL', 1, 'Thay đổi đặc quyền đã commit nhưng actor không phải Admin.'],
       ['monitoring_pressure', 'HIGH', 1, `Vượt ngân sách ${c.SECURITY_EVENTS_PER_MINUTE} sự kiện/phút; counter vẫn ghi nhận, chi tiết lặp được hạn chế.`],
     ].map(([id, severity, threshold, description]) => ({ id, severity, threshold, description,
-      version: 1, windowSeconds: id==='monitoring_pressure'?60:c.SECURITY_WINDOW_SECONDS, cooldownSeconds: c.SECURITY_COOLDOWN_SECONDS })) as DetectionRule[],
+      version: id === 'session_context_change' ? 2 : 1,
+      windowSeconds: id === 'session_context_change' ? 300 : id === 'monitoring_pressure' ? 60 : c.SECURITY_WINDOW_SECONDS,
+      cooldownSeconds: c.SECURITY_COOLDOWN_SECONDS })) as DetectionRule[],
   };
 }

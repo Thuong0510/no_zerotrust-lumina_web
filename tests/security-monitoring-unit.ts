@@ -3,7 +3,7 @@ import { mock } from 'node:test';
 import { PGlite } from '@electric-sql/pglite';
 import { mkdir,writeFile } from 'node:fs/promises';
 import { newSecurityContext,securityContext,observeSecurity,inspectSecurityInput,sanitizeMetadata,endpointTemplate,loginSubject } from '../backend/src/middleware/securityContext';
-import { bucketStart,detectionCandidates,shouldPersistEvent } from '../backend/src/services/securityDetectionService';
+import { bucketStart,detectionCandidates,sessionContextReason,shouldPersistEvent } from '../backend/src/services/securityDetectionService';
 import { monitoringConfig } from '../backend/src/config/securityMonitoring';
 import { pollingDelay } from '../frontend/src/lib/security-monitoring';
 const checks:{name:string;expected:unknown;actual:unknown;status:string}[]=[];
@@ -35,6 +35,16 @@ try {
     check('HTTP success alone does not prove privilege bypass',false,detectionCandidates({...observation,event:{...observation.event,http_status:200}},c.rules).some(r=>r.rule.severity==='CRITICAL'));
     const critical={...observation,event:{...observation.event,event_type:'PRIVILEGED_CHANGE' as const,user_id:2,user_role:'Employee' as const,result:'SUCCESS' as const,metadata:{admin_only:true}}};
     check('Independent committed privilege evidence activates invariant',true,detectionCandidates(critical,c.rules).some(r=>r.rule.id==='privilege_invariant'));
+    check('AT09 reason codes cover each signal combination',
+      [undefined,'NETWORK_CHANGED','CLIENT_CHANGED','NETWORK_AND_CLIENT_CHANGED'],
+      [sessionContextReason(false,false),sessionContextReason(true,false),sessionContextReason(false,true),sessionContextReason(true,true)]);
+    for (const severity of ['MEDIUM','HIGH'] as const) {
+      const session = {...critical,event:{...critical.event,event_type:'SESSION_CONTEXT_ANOMALY' as const,severity}};
+      const candidate = detectionCandidates(session,c.rules).find(r=>r.rule.id==='session_context_change');
+      check('AT09 candidate '+severity,[severity,300],[candidate?.rule.severity,candidate?.rule.windowSeconds]);
+      check('Invalid session cannot create AT09 candidate '+severity,false,
+        detectionCandidates({...session,event:{...session.event,event_type:'SESSION_INVALID'}},c.rules).some(r=>r.rule.id==='session_context_change'));
+    }
   });
   const authRequest=new Request('https://lumina.test/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
   const authContext=newSecurityContext(authRequest,'198.51.100.11','socket');

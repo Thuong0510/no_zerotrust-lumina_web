@@ -9,10 +9,35 @@ function fallback(context:SecurityContext,eventType:string,reason:string) {
   }
 }
 export async function flushSecurityEvents(context: SecurityContext, status: number) {
-  if (!monitoringConfig().enabled) return;
+  const config = monitoringConfig();
+  const diagnostics = process.env.SECURITY_SESSION_CONTEXT_DIAGNOSTICS === 'true';
+  const sessionEvent = diagnostics && context.observations.find(({event}) =>
+    event.event_type === 'SESSION_INVALID' || event.event_type === 'SESSION_EXPIRED');
+  const eligibleForDiagnostics = context.sessionSample || context.sessionSampleSkip || sessionEvent;
+  const logDecision = (decision: string) => {
+    if (diagnostics && eligibleForDiagnostics) console.info('SECURITY_SESSION_CONTEXT_DECISION', {
+      requestId: context.requestId, status, ipSource: context.ipSource, decision,
+    });
+  };
+  if (!config.enabled) {
+    logDecision('MONITORING_DISABLED');
+    return;
+  }
   const started=Date.now();
-  try { await persistSessionContext(context, status); }
-  catch { fallback(context, 'SESSION_CONTEXT_ANOMALY', 'PERSISTENCE_UNAVAILABLE'); }
+  try {
+    const decision = await persistSessionContext(context, status);
+    if (decision) logDecision(decision);
+    else if (context.sessionSampleSkip) logDecision(context.sessionSampleSkip);
+    else if (sessionEvent) logDecision(sessionEvent.event.event_type);
+  }
+  catch (error) {
+    const code = (error as { code?: string } | null)?.code;
+    const decision = code === '42P01' || code === '42703' ? 'DB_SCHEMA_UNAVAILABLE'
+      : code === '42501' ? 'DB_PERMISSION_DENIED'
+      : code === '23514' ? 'DB_CONSTRAINT_REJECTED' : 'PERSISTENCE_UNAVAILABLE';
+    logDecision(decision);
+    fallback(context, 'SESSION_CONTEXT_ANOMALY', 'PERSISTENCE_UNAVAILABLE');
+  }
   const observations=[...context.observations].sort((a,b)=>Number(b.committedOnly)-Number(a.committedOnly));
   for (const observation of observations) {
     if(Date.now()-started>10000){fallback(context,observation.event.event_type,'COLLECTOR_DEADLINE');break;}

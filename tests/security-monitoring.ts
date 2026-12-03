@@ -173,21 +173,26 @@ try {
   await sample('192.0.2.10',chrome);
   await sample('192.0.2.11',chrome.replace('131.0','132.0'));
   evidence('AT09-SAME-CONTEXT',0,await countReplayAlerts());
-  await sample('198.51.100.10',chrome);
-  await sample('198.51.100.11',firefox);
-  evidence('AT09-SINGLE-SIGNAL',0,await countReplayAlerts());
+  const contextEvent = (requestId:string) => one("SELECT reason_code,severity FROM security_events WHERE request_id=? AND event_type='SESSION_CONTEXT_ANOMALY'",requestId);
+  const networkOnly = await sample('198.51.100.10',chrome);
+  const clientOnly = await sample('198.51.100.11',firefox);
+  const medium = await one("SELECT id,status,occurrence_count FROM security_alerts WHERE rule_id='session_context_change' AND severity='MEDIUM'");
+  evidence('AT09-SINGLE-SIGNAL',[
+    {reason_code:'NETWORK_CHANGED',severity:'MEDIUM'}, {reason_code:'CLIENT_CHANGED',severity:'MEDIUM'}, 'NEW',2,1,
+  ],[await contextEvent(networkOnly.id),await contextEvent(clientOnly.id),medium?.status,medium?.occurrence_count,await countReplayAlerts()]);
   const localVercel = await vercelFunction.fetch(new Request('http://localhost:3000/api/bootstrap',{headers:{
     Cookie:guest.cookie, 'User-Agent':chrome, 'X-Real-IP':'203.0.113.20', 'X-Forwarded-For':'203.0.113.20',
   }}));
-  evidence('AT09-UNTRUSTED-IP',[200,1,0],[localVercel.status,(await one('SELECT COUNT(*) count FROM security_session_contexts')).count,await countReplayAlerts()]);
+  evidence('AT09-UNTRUSTED-IP',[200,1,null],[localVercel.status,(await one('SELECT COUNT(*) count FROM security_session_contexts')).count,
+    await contextEvent(localVercel.headers.get('X-Request-ID')!)]);
 
   for (const [cookieToken, eventType] of [['d'.repeat(64), 'SESSION_INVALID'], [expiredHash, 'SESSION_EXPIRED']]) {
     const rejected = await call('users','GET',undefined,undefined,'203.0.113.40', {
       Cookie:'lumina_session='+cookieToken, 'User-Agent':chrome,
     });
-    evidence('AT09-'+eventType,[401,eventType,0],[rejected.response.status,
+    evidence('AT09-'+eventType,[401,eventType,null],[rejected.response.status,
       (await one('SELECT event_type FROM security_events WHERE request_id=? AND event_type=?',rejected.id,eventType))?.event_type,
-      await countReplayAlerts()]);
+      await contextEvent(rejected.id)]);
   }
 
   const token = guest.cookie.split('=')[1];
@@ -195,17 +200,17 @@ try {
   const baseline = await one('SELECT correlation_key FROM security_session_contexts');
   evidence('AT09-HMAC-BASELINE',true,baseline?.correlation_key === correlation);
   await run("UPDATE security_session_contexts SET observed_at=now()-interval '301 seconds'");
-  await sample('203.0.113.10',chrome);
-  evidence('AT09-OUTSIDE-WINDOW',0,await countReplayAlerts());
+  const outsideWindow = await sample('203.0.113.10',chrome);
+  evidence('AT09-OUTSIDE-WINDOW',null,await contextEvent(outsideWindow.id));
   const suspicious = await sample('2001:db8:1::10',firefox);
-  const alert = await one("SELECT * FROM security_alerts WHERE rule_id='session_context_change'");
+  const alert = await one("SELECT * FROM security_alerts WHERE rule_id='session_context_change' AND severity='HIGH'");
   const detail = await call('security-monitoring/alerts/'+alert?.id,'GET',undefined,admin);
   const list = await call('security-monitoring/alerts?period=all&scope=open','GET',undefined,admin);
   const auditTrail = await call('security-monitoring/history/'+alert?.id,'GET',undefined,admin);
   const anomaly = detail.data.evidence;
   evidence('AT09-CONTEXT-CHANGE',{
     http:200, severity:'HIGH', status:'NEW', subject:String(guest.user.id), user:guest.user.id,
-    type:'SESSION_CONTEXT_ANOMALY', reason:'NETWORK_AND_CLIENT_CLASS_CHANGED', request:suspicious.id,
+    type:'SESSION_CONTEXT_ANOMALY', reason:'NETWORK_AND_CLIENT_CHANGED', request:suspicious.id,
     hasTimestamp:true, listed:true, history:'RULE_TRIGGERED', historyRequest:suspicious.id,
   },{
     http:suspicious.response.status, severity:alert?.severity, status:alert?.status, subject:alert?.subject_key,
@@ -216,9 +221,60 @@ try {
   const notification = await one('SELECT audience,message FROM notifications WHERE title LIKE ?', '%#'+alert.id);
   evidence('AT09-ADMIN-NOTIFICATION',['Admin',true,null],[notification?.audience,
     notification?.message.includes('session_context_change'),await one('SELECT 1 FROM security_email_outbox WHERE alert_id=?',alert.id)]);
+  const repeatHigh = await sample('203.0.113.10',chrome);
+  evidence('AT09-COOLDOWN-AND-NOTIFICATIONS',[2,2,2,true,'HIGH'],[
+    await countReplayAlerts(),
+    (await one('SELECT occurrence_count FROM security_alerts WHERE id=?',alert.id)).occurrence_count,
+    (await one("SELECT COUNT(*) count FROM notifications WHERE audience='Admin' AND (title LIKE ? OR title LIKE ?)",'%#'+medium.id,'%#'+alert.id)).count,
+    list.data.items.some((item:{id:number})=>item.id===medium.id),
+    (await contextEvent(repeatHigh.id))?.severity,
+  ]);
   const telemetry = JSON.stringify([detail.data,auditTrail.data,list.data,notification,await all('SELECT * FROM security_session_contexts')]);
   const exported = JSON.stringify([detail.data,auditTrail.data,list.data,notification]);
   evidence('AT09-REDACTION',false,[token,guest.csrf,await digest(token),chrome,firefox].some(secret=>telemetry.includes(secret)) || exported.includes(correlation));
+  // Successful requests replace the baseline even when only one signal changed.
+  // A denied request with both signals changed must never replace it.
+  const diagnosticSession = await login('guest02');
+  const originalInfo = console.info;
+  const correlationKey = process.env.SECURITY_CORRELATION_KEY!;
+  const decisions: unknown[][] = [];
+  process.env.SECURITY_SESSION_CONTEXT_DIAGNOSTICS = 'true';
+  console.info = (...args: unknown[]) => { decisions.push(args); };
+  try {
+    const diagnosticCall = (route: string, ip: string, ua: string) =>
+      call(route, 'GET', undefined, diagnosticSession, ip, {'User-Agent':ua});
+    const first = await diagnosticCall('bootstrap', '192.0.2.10', chrome);
+    const intervening = await diagnosticCall('bootstrap', '198.51.100.10', chrome);
+    const last = await diagnosticCall('bootstrap', '198.51.100.10', firefox);
+    const deniedInventory = await diagnosticCall('inventory', '203.0.113.10', chrome);
+    const afterDenied = await diagnosticCall('bootstrap', '198.51.100.10', firefox);
+    const genericClient = await diagnosticCall('bootstrap', '203.0.113.10', 'python-requests/test');
+    const python = await diagnosticCall('bootstrap', '198.51.100.10', 'python-requests/2.32.5');
+    const pythonVersion = await diagnosticCall('bootstrap', '198.51.100.10', 'python-requests/2.33.0');
+    process.env.SECURITY_CORRELATION_KEY = '';
+    const missingKey = await diagnosticCall('bootstrap', '203.0.113.10', chrome);
+    process.env.SECURITY_MONITORING_ENABLED = 'false';
+    const disabled = await diagnosticCall('bootstrap', '203.0.113.10', chrome);
+    evidence('AT09-DIAGNOSTIC-INTERLEAVING', [
+      [first.id, 200, 'BASELINE_CREATED'],
+      [intervening.id, 200, 'ANOMALY_PERSISTED'],
+      [last.id, 200, 'ANOMALY_PERSISTED'],
+      [deniedInventory.id, 403, 'INELIGIBLE_HTTP_STATUS'],
+      [afterDenied.id, 200, 'CONTEXT_UNCHANGED'],
+      [genericClient.id, 200, 'UNRECOGNIZED_CLIENT'],
+      [python.id, 200, 'ANOMALY_PERSISTED'],
+      [pythonVersion.id, 200, 'CONTEXT_UNCHANGED'],
+      [missingKey.id, 200, 'MISSING_CORRELATION_KEY'],
+      [disabled.id, 200, 'MONITORING_DISABLED'],
+    ].map(([requestId, status, decision])=>['SECURITY_SESSION_CONTEXT_DECISION',{requestId,status,ipSource:'socket',decision}]), decisions);
+    evidence('AT09-PYTHON-REQUESTS',[{reason_code:'CLIENT_CHANGED',severity:'MEDIUM'},null,2],
+      [await contextEvent(python.id),await contextEvent(pythonVersion.id),await countReplayAlerts()]);
+  } finally {
+    console.info = originalInfo;
+    process.env.SECURITY_CORRELATION_KEY = correlationKey;
+    process.env.SECURITY_MONITORING_ENABLED = 'true';
+    delete process.env.SECURITY_SESSION_CONTEXT_DIAGNOSTICS;
+  }
   evaluation={
     dataset:'Synthetic local fixtures and explicitly injected privilege invariant; not production attack measurements',
     eventsRecorded:(await one('SELECT COUNT(*) count FROM security_events')).count,

@@ -2,6 +2,11 @@ import type { DetectionRule, SecurityEvent } from '../../../shared/securityMonit
 import type { Observation } from '../middleware/securityContext.js';
 
 export type RuleCandidate = { rule: DetectionRule; kind: 'user' | 'target' | 'ip' | 'global'; key: string };
+export function sessionContextReason(networkChanged: boolean, clientChanged: boolean) {
+  if (networkChanged && clientChanged) return 'NETWORK_AND_CLIENT_CHANGED';
+  if (networkChanged) return 'NETWORK_CHANGED';
+  if (clientChanged) return 'CLIENT_CHANGED';
+}
 export function detectionCandidates(observation: Observation, rules: DetectionRule[]): RuleCandidate[] {
   const e = observation.event;
   const candidates: RuleCandidate[] = [];
@@ -20,7 +25,10 @@ export function detectionCandidates(observation: Observation, rules: DetectionRu
     if (e.user_role === 'Employee' && e.metadata.admin_only === true) add('employee_admin_probe','user',String(e.user_id));
   }
   if (e.event_type === 'SUSPICIOUS_INPUT' && subject) add('exploit_signals', subject.kind, subject.key);
-  if (e.event_type === 'SESSION_CONTEXT_ANOMALY' && e.user_id) add('session_context_change', 'user', String(e.user_id));
+  if (e.event_type === 'SESSION_CONTEXT_ANOMALY' && e.user_id) {
+    const rule = rules.find(r => r.id === 'session_context_change');
+    if (rule) candidates.push({ rule: { ...rule, severity: e.severity }, kind: 'user', key: String(e.user_id) });
+  }
   if (e.result === 'BLOCKED' && subject && !e.endpoint_template.startsWith('/api/security-monitoring/')) add('rejection_burst',subject.kind,subject.key);
   // An internal, committed audit hook is the evidence. HTTP 200 alone is insufficient.
   if (e.event_type === 'PRIVILEGED_CHANGE' && e.result === 'SUCCESS' && e.user_id && e.user_role !== 'Admin' && e.metadata.admin_only === true)

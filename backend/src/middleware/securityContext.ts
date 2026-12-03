@@ -11,10 +11,12 @@ type Draft = {
 };
 export type Observation = { event: SecurityEvent; subjectKey?: string; committedOnly: boolean };
 export type SessionContextSample = { key: string; client: string; observedAt: string };
+export type SessionSampleSkip = 'MONITORING_DISABLED' | 'MISSING_IP' | 'UNTRUSTED_IP' | 'MISSING_CORRELATION_KEY' | 'UNRECOGNIZED_CLIENT' | 'MISSING_SESSION_TOKEN';
 export type SecurityContext = {
   requestId: string; method: string; endpoint: string; ip: string | null; ipSource: IpSource;
   actor: { id: number; role: UserRole } | null; observations: Observation[];
   sessionSample?: SessionContextSample;
+  sessionSampleSkip?: SessionSampleSkip;
 };
 export const securityContext = new AsyncLocalStorage<SecurityContext>();
 const roles: UserRole[] = ['Admin', 'Employee', 'Guest'];
