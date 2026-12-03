@@ -17,7 +17,7 @@ try {
     const securityTables=new Set((await all("SELECT tablename FROM pg_tables WHERE schemaname=? AND tablename LIKE 'security_%'",config.schema)).map(r=>r.tablename));
     for(const table of ['security_events','security_alert_history']) if(securityTables.has(table))
       await run(`REVOKE UPDATE, DELETE ON "${config.schema}".${table} FROM ${role}`);
-    for(const table of ['security_detection_state','security_email_outbox']) if(securityTables.has(table))
+    for(const table of ['security_detection_state','security_email_outbox','security_session_contexts']) if(securityTables.has(table))
       await run(`REVOKE DELETE ON "${config.schema}".${table} FROM ${role}`);
     if(securityTables.has('security_alerts')) {
       await run(`REVOKE UPDATE, DELETE ON "${config.schema}".security_alerts FROM ${role}`);

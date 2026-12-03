@@ -21,6 +21,7 @@ export function monitoringConfig() {
     emailEnabled: c.SECURITY_ALERT_EMAIL_ENABLED === 'true' && Boolean(c.SECURITY_ALERT_EMAIL_TO),
     emailTo: c.SECURITY_ALERT_EMAIL_TO, correlationKey: c.SECURITY_CORRELATION_KEY,
     rules: [
+      ['session_context_change', 'HIGH', 1, 'Cùng phiên xác thực đổi dải mạng và nhóm trình duyệt hoặc hệ điều hành trong cửa sổ tương quan.'],
       ['authentication_burst', 'MEDIUM', c.SECURITY_AUTH_THRESHOLD, 'Nhiều lần xác thực thất bại trên cùng tài khoản đích.'],
       ['authentication_ip_burst', 'MEDIUM', c.SECURITY_AUTH_IP_THRESHOLD, 'Nhiều lần xác thực thất bại từ cùng IP đã xác định nguồn.'],
       ['authorization_burst', 'MEDIUM', c.SECURITY_DENIAL_THRESHOLD, 'Tài khoản bị từ chối quyền nhiều lần.'],

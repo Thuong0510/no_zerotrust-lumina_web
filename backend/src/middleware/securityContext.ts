@@ -10,9 +10,11 @@ type Draft = {
   metadata?: Record<string, unknown>; committedOnly?: boolean;
 };
 export type Observation = { event: SecurityEvent; subjectKey?: string; committedOnly: boolean };
+export type SessionContextSample = { key: string; client: string; observedAt: string };
 export type SecurityContext = {
   requestId: string; method: string; endpoint: string; ip: string | null; ipSource: IpSource;
   actor: { id: number; role: UserRole } | null; observations: Observation[];
+  sessionSample?: SessionContextSample;
 };
 export const securityContext = new AsyncLocalStorage<SecurityContext>();
 const roles: UserRole[] = ['Admin', 'Employee', 'Guest'];
@@ -56,9 +58,12 @@ export function observeSecurity(draft: Draft) {
   if (!context || context.observations.length >= 12 || !safeCodes.test(draft.reason)) return;
   // One semantic event per type/reason per request. Do not log permission probes.
   if (context.observations.some(o => o.event.event_type === draft.type && o.event.reason_code === draft.reason)) return;
+  context.observations.push(securityObservation(context, draft));
+}
+export function securityObservation(context: SecurityContext, draft: Draft, occurredAt = new Date().toISOString()): Observation {
   const severity = draft.severity || 'LOW';
-  context.observations.push({ subjectKey: draft.subjectKey, committedOnly: Boolean(draft.committedOnly), event: {
-    event_id: randomUUID(), occurred_at: new Date().toISOString(), event_type: draft.type, severity,
+  return { subjectKey: draft.subjectKey, committedOnly: Boolean(draft.committedOnly), event: {
+    event_id: randomUUID(), occurred_at: occurredAt, event_type: draft.type, severity,
     user_id: context.actor?.id ?? null, user_role: context.actor?.role ?? null,
     target_user_id: draft.targetUserId ?? null, source_ip: context.ip, ip_source: context.ipSource,
     ip_confidence: context.ipSource === 'socket' ? 'PEER' : context.ipSource === 'vercel' ? 'PLATFORM' : 'UNKNOWN',
@@ -67,7 +72,7 @@ export function observeSecurity(draft: Draft) {
     action: draft.action && safeCodes.test(draft.action) ? draft.action : draft.type,
     result: draft.result, reason_code: draft.reason, risk_score: { LOW:10, MEDIUM:40, HIGH:75, CRITICAL:100 }[severity],
     metadata: sanitizeMetadata(draft.metadata), schema_version: 1,
-  } });
+  } };
 }
 export function inspectSecurityInput(request: Request, body?: Uint8Array) {
   const url = new URL(request.url);

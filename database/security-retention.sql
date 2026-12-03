@@ -8,6 +8,11 @@ DELETE FROM security_detection_state WHERE (category,subject_key,bucket_start) I
   SELECT category,subject_key,bucket_start FROM security_detection_state
   WHERE bucket_start < now()-CASE WHEN category='volume' THEN interval '30 days' ELSE interval '2 days' END ORDER BY bucket_start LIMIT 5000
 );
+DELETE FROM security_session_contexts
+WHERE correlation_key IN (
+  SELECT correlation_key FROM security_session_contexts
+  WHERE observed_at < now()-interval '1 day' ORDER BY observed_at LIMIT 5000 FOR UPDATE SKIP LOCKED
+);
 -- First purge old closed alerts and their history/outbox in a controlled batch.
 CREATE TEMP TABLE monitoring_retention_ids ON COMMIT DROP AS
   SELECT id FROM security_alerts WHERE status IN ('RESOLVED','FALSE_POSITIVE')

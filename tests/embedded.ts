@@ -13,6 +13,7 @@ if(!mode) {
   process.env.DOTENV_CONFIG_PATH='.lumina-test-env-'+process.pid;
   process.env.DATABASE_SSL='false';process.env.SUPABASE_URL='';process.env.SUPABASE_STORAGE_KEY='';process.env.SMTP_HOST='';process.env.NODE_ENV='test';process.env.DEMO_MODE='false';
   delete process.env.VERCEL_ENV;
+  delete process.env.VERCEL;
   const db=await PGlite.create();
   const socket=new PGLiteSocketServer({db,port:Number(process.env.TEST_PG_PORT || 55432),host:'127.0.0.1',maxConnections:10});
   await socket.start();

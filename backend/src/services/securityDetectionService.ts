@@ -20,6 +20,7 @@ export function detectionCandidates(observation: Observation, rules: DetectionRu
     if (e.user_role === 'Employee' && e.metadata.admin_only === true) add('employee_admin_probe','user',String(e.user_id));
   }
   if (e.event_type === 'SUSPICIOUS_INPUT' && subject) add('exploit_signals', subject.kind, subject.key);
+  if (e.event_type === 'SESSION_CONTEXT_ANOMALY' && e.user_id) add('session_context_change', 'user', String(e.user_id));
   if (e.result === 'BLOCKED' && subject && !e.endpoint_template.startsWith('/api/security-monitoring/')) add('rejection_burst',subject.kind,subject.key);
   // An internal, committed audit hook is the evidence. HTTP 200 alone is insufficient.
   if (e.event_type === 'PRIVILEGED_CHANGE' && e.result === 'SUCCESS' && e.user_id && e.user_role !== 'Admin' && e.metadata.admin_only === true)
@@ -28,6 +29,6 @@ export function detectionCandidates(observation: Observation, rules: DetectionRu
 }
 export const bucketStart = (time: string, seconds: number) => new Date(Math.floor(Date.parse(time) / (seconds * 1000)) * seconds * 1000).toISOString();
 export function shouldPersistEvent(e: SecurityEvent, globalCount: number, subjectCount: number, limits: { perMinute: number; perSubject: number }) {
-  const essential = ['PRIVILEGED_CHANGE','ALERT_STATUS_CHANGED','RECOVERY_EMAIL_CHANGED','PASSWORD_CHANGED'].includes(e.event_type) || e.severity === 'CRITICAL';
+  const essential = ['PRIVILEGED_CHANGE','ALERT_STATUS_CHANGED','RECOVERY_EMAIL_CHANGED','PASSWORD_CHANGED','SESSION_CONTEXT_ANOMALY'].includes(e.event_type) || e.severity === 'CRITICAL';
   return essential || globalCount <= limits.perMinute && subjectCount <= limits.perSubject;
 }

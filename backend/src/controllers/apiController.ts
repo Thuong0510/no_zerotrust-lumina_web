@@ -16,6 +16,7 @@ import { parse } from '../services/validation.js';
 import { handleSecurityMonitoring } from './securityMonitoringController.js';
 import { observeSecurity, securityContext } from '../middleware/securityContext.js';
 import { requiredApiPermission } from '../config/accessPolicy.js';
+import { captureSessionContext } from '../services/sessionContextService.js';
 const securityHeaders = { 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Cache-Control': 'no-store', 'Permissions-Policy': 'camera=(), microphone=(), geolocation=()' };
 function response(body: any, status = 200, cookie?: string) { const headers: any = { ...securityHeaders, 'Content-Type': 'application/json' }; if (cookie)
     headers['Set-Cookie'] = cookie; return new Response(JSON.stringify(body), { status, headers }); }
@@ -45,6 +46,7 @@ export async function handle(req: Request) {
             throw new AppError(404,'Không tìm thấy trang cửa hàng.');
         }
         const user = await currentUser(req);
+        if (user && resource !== 'auth') captureSessionContext(req);
         assertRequestAccess(req, user);
         const method = req.method;
         const write = !['GET', 'HEAD'].includes(method);

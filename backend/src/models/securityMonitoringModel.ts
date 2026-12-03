@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { all, one, run, monitoringTransaction } from './database.js';
 import { monitoringConfig } from '../config/securityMonitoring.js';
-import type { Observation } from '../middleware/securityContext.js';
+import { securityObservation, type Observation, type SecurityContext } from '../middleware/securityContext.js';
 import { bucketStart, detectionCandidates, shouldPersistEvent } from '../services/securityDetectionService.js';
 
 export async function incrementState(category: string, key: string, bucket: string, occurred: string) {
@@ -12,10 +12,43 @@ export async function incrementState(category: string, key: string, bucket: stri
     last_seen_at=GREATEST(security_detection_state.last_seen_at,excluded.last_seen_at) RETURNING *`,category,key,bucket,occurred,occurred);
 }
 export async function persistObservation(observation: Observation) {
-  const c = monitoringConfig(), e = observation.event;
+  return withMonitoringWrite(() => persistObservationInTransaction(observation, monitoringConfig()));
+}
+function withMonitoringWrite<T>(write: () => Promise<T>) {
   return monitoringTransaction(async () => {
     await run("SET LOCAL statement_timeout='3000ms'");
     await run("SET LOCAL lock_timeout='1000ms'");
+    return write();
+  });
+}
+export async function persistSessionContext(context: SecurityContext, status: number) {
+  const sample = context.sessionSample;
+  if (!sample || !context.actor || !context.ip || status < 200 || status >= 300) return;
+  const c = monitoringConfig();
+  const rule = c.rules.find(rule => rule.id === 'session_context_change')!;
+  const { key, client, observedAt } = sample;
+  await withMonitoringWrite(async () => {
+    await run('SELECT pg_advisory_xact_lock(hashtext(?))', 'session-context:' + key);
+    const { prefix } = await one('SELECT network(set_masklen(?::inet, ?)) AS prefix', context.ip, context.ip!.includes(':') ? 48 : 24);
+    const previous = await one(`SELECT observed_at, network_prefix <> ?::cidr AS network_changed, client_class <> ? AS client_changed,
+      ip_source = ? AS same_source FROM security_session_contexts WHERE correlation_key=?`, prefix, client, context.ipSource, key);
+    const elapsed = previous ? Date.parse(observedAt) - new Date(previous.observed_at).getTime() : Infinity;
+    if (elapsed < 0) return;
+    await run(`INSERT INTO security_session_contexts(correlation_key,network_prefix,client_class,ip_source,observed_at)
+      VALUES(?,?,?,?,?) ON CONFLICT(correlation_key) DO UPDATE SET network_prefix=excluded.network_prefix,
+      client_class=excluded.client_class, ip_source=excluded.ip_source, observed_at=excluded.observed_at`,
+    key, prefix, client, context.ipSource, observedAt);
+    if (elapsed <= rule.windowSeconds * 1000 && previous.same_source && previous.network_changed && previous.client_changed) {
+      const observation = securityObservation(context, {
+        type: 'SESSION_CONTEXT_ANOMALY', reason: 'NETWORK_AND_CLIENT_CLASS_CHANGED', result: 'SUCCESS', severity: 'HIGH',
+      }, observedAt);
+      observation.event.http_status = status;
+      await persistObservationInTransaction(observation, c);
+    }
+  });
+}
+async function persistObservationInTransaction(observation: Observation, c: ReturnType<typeof monitoringConfig>) {
+    const e = observation.event;
     if (await one('SELECT 1 FROM security_events WHERE request_id=? AND event_type=? AND reason_code=?', e.request_id,e.event_type,e.reason_code)) return;
     const minute = bucketStart(e.occurred_at,60);
     const volume = await incrementState('volume','global',minute,e.occurred_at);
@@ -31,7 +64,8 @@ export async function persistObservation(observation: Observation) {
       await run("UPDATE security_detection_state SET persisted_count=persisted_count+1 WHERE category='volume' AND subject_key='global' AND bucket_start=?",minute);
     }
     // Persisted essential events still have their invariant checked during overload.
-    const candidates = detectionCandidates(observation,c.rules).filter(candidate => bounded || candidate.rule.id === 'privilege_invariant');
+    const candidates = detectionCandidates(observation,c.rules).filter(candidate =>
+      bounded || ['privilege_invariant','session_context_change'].includes(candidate.rule.id));
     if (!bounded) candidates.push({kind:'global',key:'global',rule:c.rules.find(rule=>rule.id==='monitoring_pressure')!});
     for (const { rule,kind,key } of candidates) {
       const identity = rule.id+':'+rule.version+':'+kind+':'+key;
@@ -56,7 +90,6 @@ export async function persistObservation(observation: Observation) {
         if (c.emailEnabled) await run('INSERT INTO security_email_outbox(alert_id) VALUES(?) ON CONFLICT DO NOTHING',inserted.id);
       }
     }
-  });
 }
 
 // Query helpers receive only validated filters, never arbitrary SQL identifiers.

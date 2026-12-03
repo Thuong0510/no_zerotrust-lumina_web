@@ -1,5 +1,5 @@
 import { monitoringConfig } from '../config/securityMonitoring.js';
-import { persistObservation } from '../models/securityMonitoringModel.js';
+import { persistObservation, persistSessionContext } from '../models/securityMonitoringModel.js';
 import type { SecurityContext } from '../middleware/securityContext.js';
 let lastFallback = 0;
 function fallback(context:SecurityContext,eventType:string,reason:string) {
@@ -11,6 +11,8 @@ function fallback(context:SecurityContext,eventType:string,reason:string) {
 export async function flushSecurityEvents(context: SecurityContext, status: number) {
   if (!monitoringConfig().enabled) return;
   const started=Date.now();
+  try { await persistSessionContext(context, status); }
+  catch { fallback(context, 'SESSION_CONTEXT_ANOMALY', 'PERSISTENCE_UNAVAILABLE'); }
   const observations=[...context.observations].sort((a,b)=>Number(b.committedOnly)-Number(a.committedOnly));
   for (const observation of observations) {
     if(Date.now()-started>10000){fallback(context,observation.event.event_type,'COLLECTOR_DEADLINE');break;}

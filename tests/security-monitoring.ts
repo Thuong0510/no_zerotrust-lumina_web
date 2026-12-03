@@ -1,7 +1,7 @@
 // Runs through the disposable PGlite harness. No .env/cloud/SMTP access.
 import assert from 'node:assert/strict';
 import {mkdir,writeFile,readFile} from 'node:fs/promises';
-import {randomUUID} from 'node:crypto';
+import {createHmac,randomUUID} from 'node:crypto';
 import {Pool} from 'pg';
 import {openAlertStatuses} from '../shared/securityMonitoring';
 if(!process.env.TEST_DATABASE_URL||new URL(process.env.TEST_DATABASE_URL).hostname!=='127.0.0.1'||new URL(process.env.TEST_DATABASE_URL).pathname!=='/lumina_test')throw new Error('Disposable loopback database required');
@@ -164,6 +164,61 @@ try {
   const unknown=(await one("SELECT COUNT(*) count FROM security_email_outbox WHERE status='UNKNOWN'")).count;
   await deliverSecurityAlertEmails(async()=>{throw new Error('Must not resend');});
   evidence('EMAIL-UNCERTAIN-NOT-RESENT',1,unknown);
+  process.env.SECURITY_ALERT_EMAIL_ENABLED='false';
+  const chrome = 'Mozilla/5.0 (Windows NT 10.0) Chrome/131.0 Safari/537.36';
+  const firefox = 'Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0';
+  const countReplayAlerts = async () => (await one("SELECT COUNT(*) count FROM security_alerts WHERE rule_id='session_context_change'")).count;
+  const sample = (ip: string, ua: string) => call('bootstrap','GET',undefined,guest,ip,{'User-Agent':ua});
+  await sample('192.0.2.10',chrome);
+  await sample('192.0.2.10',chrome);
+  await sample('192.0.2.11',chrome.replace('131.0','132.0'));
+  evidence('AT09-SAME-CONTEXT',0,await countReplayAlerts());
+  await sample('198.51.100.10',chrome);
+  await sample('198.51.100.11',firefox);
+  evidence('AT09-SINGLE-SIGNAL',0,await countReplayAlerts());
+  const localVercel = await vercelFunction.fetch(new Request('http://localhost:3000/api/bootstrap',{headers:{
+    Cookie:guest.cookie, 'User-Agent':chrome, 'X-Real-IP':'203.0.113.20', 'X-Forwarded-For':'203.0.113.20',
+  }}));
+  evidence('AT09-UNTRUSTED-IP',[200,1,0],[localVercel.status,(await one('SELECT COUNT(*) count FROM security_session_contexts')).count,await countReplayAlerts()]);
+
+  for (const [cookieToken, eventType] of [['d'.repeat(64), 'SESSION_INVALID'], [expiredHash, 'SESSION_EXPIRED']]) {
+    const rejected = await call('users','GET',undefined,undefined,'203.0.113.40', {
+      Cookie:'lumina_session='+cookieToken, 'User-Agent':chrome,
+    });
+    evidence('AT09-'+eventType,[401,eventType,0],[rejected.response.status,
+      (await one('SELECT event_type FROM security_events WHERE request_id=? AND event_type=?',rejected.id,eventType))?.event_type,
+      await countReplayAlerts()]);
+  }
+
+  const token = guest.cookie.split('=')[1];
+  const correlation = createHmac('sha256',process.env.SECURITY_CORRELATION_KEY!).update('lumina:session-context:v1:').update(token).digest('hex');
+  const baseline = await one('SELECT correlation_key FROM security_session_contexts');
+  evidence('AT09-HMAC-BASELINE',true,baseline?.correlation_key === correlation);
+  await run("UPDATE security_session_contexts SET observed_at=now()-interval '301 seconds'");
+  await sample('203.0.113.10',chrome);
+  evidence('AT09-OUTSIDE-WINDOW',0,await countReplayAlerts());
+  const suspicious = await sample('2001:db8:1::10',firefox);
+  const alert = await one("SELECT * FROM security_alerts WHERE rule_id='session_context_change'");
+  const detail = await call('security-monitoring/alerts/'+alert?.id,'GET',undefined,admin);
+  const list = await call('security-monitoring/alerts?period=all&scope=open','GET',undefined,admin);
+  const auditTrail = await call('security-monitoring/history/'+alert?.id,'GET',undefined,admin);
+  const anomaly = detail.data.evidence;
+  evidence('AT09-CONTEXT-CHANGE',{
+    http:200, severity:'HIGH', status:'NEW', subject:String(guest.user.id), user:guest.user.id,
+    type:'SESSION_CONTEXT_ANOMALY', reason:'NETWORK_AND_CLIENT_CLASS_CHANGED', request:suspicious.id,
+    hasTimestamp:true, listed:true, history:'RULE_TRIGGERED', historyRequest:suspicious.id,
+  },{
+    http:suspicious.response.status, severity:alert?.severity, status:alert?.status, subject:alert?.subject_key,
+    user:anomaly?.user_id, type:anomaly?.event_type, reason:anomaly?.reason_code, request:anomaly?.request_id,
+    hasTimestamp:Number.isFinite(Date.parse(anomaly?.occurred_at)), listed:list.data.items.some((item:{id:number})=>item.id===alert?.id),
+    history:auditTrail.data.items[0]?.reason_code, historyRequest:auditTrail.data.items[0]?.request_id,
+  });
+  const notification = await one('SELECT audience,message FROM notifications WHERE title LIKE ?', '%#'+alert.id);
+  evidence('AT09-ADMIN-NOTIFICATION',['Admin',true,null],[notification?.audience,
+    notification?.message.includes('session_context_change'),await one('SELECT 1 FROM security_email_outbox WHERE alert_id=?',alert.id)]);
+  const telemetry = JSON.stringify([detail.data,auditTrail.data,list.data,notification,await all('SELECT * FROM security_session_contexts')]);
+  const exported = JSON.stringify([detail.data,auditTrail.data,list.data,notification]);
+  evidence('AT09-REDACTION',false,[token,guest.csrf,await digest(token),chrome,firefox].some(secret=>telemetry.includes(secret)) || exported.includes(correlation));
   evaluation={
     dataset:'Synthetic local fixtures and explicitly injected privilege invariant; not production attack measurements',
     eventsRecorded:(await one('SELECT COUNT(*) count FROM security_events')).count,
