@@ -17,4 +17,11 @@ for (const pathname of ['/api/products/1', '/api/checkout/quote', '/api/my-order
 }
 const original = new Request('https://shop.example/api/products?search=dress');
 assert.equal(vercelRequest(original), original); checks++;
+const monitoring = 'https://shop.example/api/security-monitoring/alerts';
+const retained = vercelRequest(new Request(monitoring + '?period=all&path=security-monitoring%2Falerts&scope=open'));
+assert.equal(retained.url, monitoring + '?period=all&scope=open'); checks++;
+for (const query of ['path=security-monitoring/rules', 'path=security-monitoring/alerts&path=security-monitoring/alerts']) {
+    const request = new Request(monitoring + '?' + query);
+    assert.equal(vercelRequest(request), request); checks++;
+}
 console.log(`Passed ${checks} API routing checks.`);

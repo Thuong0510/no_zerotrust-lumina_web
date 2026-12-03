@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdir,writeFile,readFile} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
 import {Pool} from 'pg';
+import {openAlertStatuses} from '../shared/securityMonitoring';
 if(!process.env.TEST_DATABASE_URL||new URL(process.env.TEST_DATABASE_URL).hostname!=='127.0.0.1'||new URL(process.env.TEST_DATABASE_URL).pathname!=='/lumina_test')throw new Error('Disposable loopback database required');
 Object.assign(process.env,{DEMO_MODE:'true',DEMO_PASSWORD:'Monitoring-Fixture!123',DATABASE_SCHEMA:'lumina',APP_ORIGIN:'http://localhost:3000',
   SECURITY_MONITORING_ENABLED:'true',SECURITY_CORRELATION_KEY:'test-correlation-key-not-a-real-secret-123',SECURITY_EVENTS_PER_MINUTE:'600',SECURITY_EVENTS_PER_SUBJECT_MINUTE:'60',
@@ -12,6 +13,7 @@ const {pool,monitoringPool,one,all,run,transaction}=await import('../backend/src
 const {migrate}=await import('../backend/src/models/migrate');
 const {initialize}=await import('../backend/src/services/initializeService');
 const {dispatch,createDispatcher}=await import('../backend/src/app');
+const {default:vercelFunction}=await import('../api/index');
 const {newSecurityContext,securityContext,observeSecurity,setSecurityActor}=await import('../backend/src/middleware/securityContext');
 const {flushSecurityEvents}=await import('../backend/src/services/securityEventService');
 const {deliverSecurityAlertEmails}=await import('../backend/src/services/securityAlertEmailService');
@@ -46,6 +48,31 @@ try {
   for(let i=0;i<3;i++)await call('search?q='+encodeURIComponent('UNION SELECT fixture'), 'GET',undefined,employee);
   const high=await one("SELECT * FROM security_alerts WHERE rule_id='exploit_signals' AND subject_key=?",String(employee.user.id));
   evidence('TC-MON-05',{severity:'HIGH',count:3,critical:0},{severity:high?.severity,count:high?.occurrence_count,critical:(await one("SELECT COUNT(*) count FROM security_alerts WHERE severity='CRITICAL'")).count});
+  const throughVercel=(path:string)=>vercelFunction.fetch(new Request('http://localhost:3000/api/'+path,{headers:{Cookie:admin.cookie}}));
+  for(const [section,query] of [['overview','period=24h'],['events','period=24h'],['alerts','period=all&scope=open'],['rules','']]) {
+    const route='security-monitoring/'+section;
+    const selector='path='+encodeURIComponent(route);
+    const queryWithSelector=[selector,query].filter(Boolean).join('&');
+    for(const [format,path] of [['original',route+(query?'?'+query:'')],['original-with-capture',route+'?'+queryWithSelector],['rewrite-destination','index?'+queryWithSelector]]) {
+      const response=await throughVercel(path);
+      evidence(`VERCEL-MONITORING-${section}-${format}`,200,response.status);
+      if(section==='alerts') {
+        const {items}=await response.json();
+        const open=items.every((row:{status:typeof openAlertStatuses[number]})=>openAlertStatuses.includes(row.status));
+        evidence(`VERCEL-MONITORING-OPEN-ALERTS-${format}`,true,open&&items.some((row:{id:number})=>row.id===high.id));
+      }
+    }
+  }
+  for(const [path,status] of [
+    ['security-monitoring/rules?path=security-monitoring/rules&unexpected=1',422],
+    ['security-monitoring/rules?path=security-monitoring/events',422],
+    ['security-monitoring/rules?path=security-monitoring/rules&path=security-monitoring/rules',422],
+    ['index?path=security-monitoring/rules&path=security-monitoring/events',400],
+    ['index?path=security-monitoring/events&period=24h&period=7d',422],
+    ['index?path=security-monitoring/alerts&period=all&scope=invalid',422],
+  ] as const) {
+    evidence(`VERCEL-MONITORING-INVALID-${path}`,status,(await throughVercel(path)).status);
+  }
   const overview=await call('security-monitoring/overview','GET',undefined,admin);
   evidence('TC-MON-06',{http:200,source:'backend',hasTimeline:true},{http:overview.response.status,source:overview.data.source,hasTimeline:Array.isArray(overview.data.timeline)});
   const noRole=await call('security-monitoring/events','GET',undefined,employee),guestRole=await call('security-monitoring/overview','GET',undefined,guest),anonymous=await call('security-monitoring/alerts');
