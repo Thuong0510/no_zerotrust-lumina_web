@@ -17,3 +17,5 @@ coverage/
 .certs/
 *.pem
 *.key
+
+.env.monitor-test
